@@ -179,9 +179,9 @@ flowchart LR
   end
 
   subgraph recipient [Recipient]
-    R1[/claim]
+    R1["Claim page"]
     R2[Vesting claim]
-    R3[History]
+    R3[History page]
     R4[Decrypt balance]
   end
 
@@ -190,9 +190,9 @@ flowchart LR
   A3 --> ChainOnly[On-chain only]
   Registry --> R1
   Registry --> R2
-  R1 --> History[(claim_activity)]
-  R2 --> History
-  R3 --> History
+  R1 --> HistStore[(claim_activity)]
+  R2 --> HistStore
+  R3 --> HistStore
   R1 --> R4
   R2 --> R4
 ```

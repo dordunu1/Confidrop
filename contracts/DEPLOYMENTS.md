@@ -2,7 +2,6 @@
 
 ConfiDrop does **not** redeploy the core distribution logic. The app calls **audited TokenOps contracts** already live on Sepolia via `@tokenops/sdk` — same addresses in [addresses.json](./addresses.json).
 
-This satisfies the bounty **“smart contract + frontend”** requirement: the smart-contract layer is real on-chain bytecode (factory, disperse singleton, runtime clones/wallets), integrated through the official SDK. The bounty does **not** require you to paste TokenOps Solidity into your repo or deploy your own unaudited fork.
 
 ## What we use on-chain
 

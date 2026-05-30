@@ -4,7 +4,6 @@ import { useAccount } from 'wagmi';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { AccessIcon } from '@hugeicons/core-free-icons';
 import toast from 'react-hot-toast';
-import { FLOW_PAGE_CLASS } from '@/lib/pageLayout';
 import {
   activityReferenceLabel,
   formatActivityDate,
@@ -30,6 +29,7 @@ import {
 } from '@/lib/supabase/disperseRepository';
 import { shortenAddress } from '@/lib/utils';
 import { ActivityTokenCell } from '@/components/history/ActivityTokenCell';
+import { ActivityTypeCell } from '@/components/history/ActivityTypeCell';
 import { AdminClaimLinkActions } from '@/components/history/AdminClaimLinkActions';
 import { AdminTokenCell } from '@/components/history/AdminTokenCell';
 import { useDecryptHandle } from '@/hooks/useDecryptHandle';
@@ -39,14 +39,10 @@ import { ZamaGate } from '@/components/wizard/ZamaGate';
 import { ClaimLookupSkeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 
-function TypeBadge({ type }: { type: ClaimActivityRow['claimType'] }) {
-  const label = type === 'airdrop' ? 'Airdrop' : 'Vesting';
-  return (
-    <span className="inline-block border border-[var(--color-border-light)] px-2 py-0.5 text-xs font-semibold uppercase tracking-wide">
-      {label}
-    </span>
-  );
-}
+const HISTORY_PAGE_CLASS = 'mx-auto w-full max-w-6xl';
+const HISTORY_TABLE_CLASS = 'w-full min-w-[800px] border-collapse text-left text-sm';
+const HISTORY_TH_CLASS = 'px-5 py-3.5 font-semibold';
+const HISTORY_TD_CLASS = 'px-5 py-3.5 align-middle';
 
 function ActivityAmountCell({ row }: { row: ClaimActivityRow }) {
   const { decrypt, isDecrypting } = useDecryptHandle();
@@ -135,7 +131,7 @@ export function HistoryPage() {
     adminCampaigns.length > 0 || adminVestings.length > 0 || adminDisperses.length > 0;
 
   return (
-    <div className={FLOW_PAGE_CLASS}>
+    <div className={HISTORY_PAGE_CLASS}>
       <section className="hero-gradient p-6 sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
           Activity
@@ -178,15 +174,15 @@ export function HistoryPage() {
                     </div>
                   ) : (
                     <div className="mt-4 overflow-x-auto border border-[var(--color-border-light)]">
-                      <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+                      <table className={HISTORY_TABLE_CLASS}>
                         <thead>
                           <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
-                            <th className="px-4 py-3 font-semibold">When</th>
-                            <th className="px-4 py-3 font-semibold">Type</th>
-                            <th className="px-4 py-3 font-semibold">Token</th>
-                            <th className="px-4 py-3 font-semibold">Amount</th>
-                            <th className="px-4 py-3 font-semibold">Reference</th>
-                            <th className="px-4 py-3 font-semibold">Transaction</th>
+                            <th className={HISTORY_TH_CLASS}>When</th>
+                            <th className={HISTORY_TH_CLASS}>Type</th>
+                            <th className={HISTORY_TH_CLASS}>Token</th>
+                            <th className={HISTORY_TH_CLASS}>Amount</th>
+                            <th className={HISTORY_TH_CLASS}>Reference</th>
+                            <th className={HISTORY_TH_CLASS}>Transaction</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -195,22 +191,26 @@ export function HistoryPage() {
                               key={row.id}
                               className="border-b border-[var(--color-border-light)] last:border-b-0"
                             >
-                              <td className="px-4 py-3 whitespace-nowrap text-[var(--color-text-secondary)]">
+                              <td
+                                className={`${HISTORY_TD_CLASS} whitespace-nowrap text-[var(--color-text-secondary)]`}
+                              >
                                 {formatActivityDate(row.claimedAt)}
                               </td>
-                              <td className="px-4 py-3">
-                                <TypeBadge type={row.claimType} />
+                              <td className={HISTORY_TD_CLASS}>
+                                <ActivityTypeCell type={row.claimType} />
                               </td>
-                              <td className="px-4 py-3">
+                              <td className={HISTORY_TD_CLASS}>
                                 <ActivityTokenCell row={row} />
                               </td>
-                              <td className="px-4 py-3">
+                              <td className={HISTORY_TD_CLASS}>
                                 <ActivityAmountCell row={row} />
                               </td>
-                              <td className="max-w-[200px] truncate px-4 py-3 font-mono text-xs">
+                              <td
+                                className={`${HISTORY_TD_CLASS} max-w-[220px] truncate font-mono text-xs`}
+                              >
                                 {shortenAddress(activityReferenceLabel(row), 8, 6)}
                               </td>
-                              <td className="px-4 py-3">
+                              <td className={HISTORY_TD_CLASS}>
                                 <a
                                   href={sepoliaTxUrl(row.txHash)}
                                   target="_blank"
@@ -237,15 +237,15 @@ export function HistoryPage() {
                     <div className="mt-4 space-y-4">
                       {adminCampaigns.length > 0 ? (
                         <div className="overflow-x-auto border border-[var(--color-border-light)]">
-                          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                          <table className={HISTORY_TABLE_CLASS}>
                             <thead>
                               <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
-                                <th className="px-4 py-3 font-semibold">Created</th>
-                                <th className="px-4 py-3 font-semibold">Type</th>
-                                <th className="px-4 py-3 font-semibold">Token</th>
-                                <th className="px-4 py-3 font-semibold">Campaign</th>
-                                <th className="px-4 py-3 font-semibold">Claims</th>
-                                <th className="px-4 py-3 font-semibold">Link</th>
+                                <th className={HISTORY_TH_CLASS}>Created</th>
+                                <th className={HISTORY_TH_CLASS}>Type</th>
+                                <th className={HISTORY_TH_CLASS}>Token</th>
+                                <th className={HISTORY_TH_CLASS}>Campaign</th>
+                                <th className={HISTORY_TH_CLASS}>Claims</th>
+                                <th className={HISTORY_TH_CLASS}>Link</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -254,18 +254,22 @@ export function HistoryPage() {
                                   key={row.airdropAddress}
                                   className="border-b border-[var(--color-border-light)] last:border-b-0"
                                 >
-                                  <td className="px-4 py-3 whitespace-nowrap text-[var(--color-text-secondary)]">
+                                  <td
+                                    className={`${HISTORY_TD_CLASS} whitespace-nowrap text-[var(--color-text-secondary)]`}
+                                  >
                                     {formatActivityDate(row.createdAt)}
                                   </td>
-                                  <td className="px-4 py-3">Airdrop</td>
-                                  <td className="px-4 py-3">
+                                  <td className={HISTORY_TD_CLASS}>
+                                    <ActivityTypeCell type="airdrop" />
+                                  </td>
+                                  <td className={HISTORY_TD_CLASS}>
                                     <AdminTokenCell symbol={row.tokenSymbol} />
                                   </td>
-                                  <td className="px-4 py-3 font-mono text-xs">
+                                  <td className={`${HISTORY_TD_CLASS} font-mono text-xs`}>
                                     {shortenAddress(row.airdropAddress, 8, 6)}
                                   </td>
-                                  <td className="px-4 py-3">{row.claimCount}</td>
-                                  <td className="px-4 py-3 align-middle whitespace-nowrap">
+                                  <td className={HISTORY_TD_CLASS}>{row.claimCount}</td>
+                                  <td className={`${HISTORY_TD_CLASS} whitespace-nowrap`}>
                                     <AdminClaimLinkActions airdropAddress={row.airdropAddress} />
                                   </td>
                                 </tr>
@@ -277,15 +281,15 @@ export function HistoryPage() {
 
                       {adminVestings.length > 0 ? (
                         <div className="overflow-x-auto border border-[var(--color-border-light)]">
-                          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+                          <table className={HISTORY_TABLE_CLASS}>
                             <thead>
                               <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
-                                <th className="px-4 py-3 font-semibold">Created</th>
-                                <th className="px-4 py-3 font-semibold">Type</th>
-                                <th className="px-4 py-3 font-semibold">Token</th>
-                                <th className="px-4 py-3 font-semibold">Manager</th>
-                                <th className="px-4 py-3 font-semibold">Recipient</th>
-                                <th className="px-4 py-3 font-semibold">Vesting ID</th>
+                                <th className={HISTORY_TH_CLASS}>Created</th>
+                                <th className={HISTORY_TH_CLASS}>Type</th>
+                                <th className={HISTORY_TH_CLASS}>Token</th>
+                                <th className={HISTORY_TH_CLASS}>Manager</th>
+                                <th className={HISTORY_TH_CLASS}>Recipient</th>
+                                <th className={HISTORY_TH_CLASS}>Vesting ID</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -294,20 +298,24 @@ export function HistoryPage() {
                                   key={`${row.managerAddress}-${row.vestingId}`}
                                   className="border-b border-[var(--color-border-light)] last:border-b-0"
                                 >
-                                  <td className="px-4 py-3 whitespace-nowrap text-[var(--color-text-secondary)]">
+                                  <td
+                                    className={`${HISTORY_TD_CLASS} whitespace-nowrap text-[var(--color-text-secondary)]`}
+                                  >
                                     {formatActivityDate(row.createdAt)}
                                   </td>
-                                  <td className="px-4 py-3">Vesting</td>
-                                  <td className="px-4 py-3">
+                                  <td className={HISTORY_TD_CLASS}>
+                                    <ActivityTypeCell type="vesting" />
+                                  </td>
+                                  <td className={HISTORY_TD_CLASS}>
                                     <AdminTokenCell symbol={row.tokenSymbol} />
                                   </td>
-                                  <td className="px-4 py-3 font-mono text-xs">
+                                  <td className={`${HISTORY_TD_CLASS} font-mono text-xs`}>
                                     {shortenAddress(row.managerAddress, 8, 6)}
                                   </td>
-                                  <td className="px-4 py-3 font-mono text-xs">
+                                  <td className={`${HISTORY_TD_CLASS} font-mono text-xs`}>
                                     {shortenAddress(row.recipient, 8, 6)}
                                   </td>
-                                  <td className="px-4 py-3 font-mono text-xs">
+                                  <td className={`${HISTORY_TD_CLASS} font-mono text-xs`}>
                                     {shortenAddress(row.vestingId, 8, 6)}
                                   </td>
                                 </tr>
@@ -319,15 +327,15 @@ export function HistoryPage() {
 
                       {adminDisperses.length > 0 ? (
                         <div className="overflow-x-auto border border-[var(--color-border-light)]">
-                          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+                          <table className={HISTORY_TABLE_CLASS}>
                             <thead>
                               <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
-                                <th className="px-4 py-3 font-semibold">Created</th>
-                                <th className="px-4 py-3 font-semibold">Type</th>
-                                <th className="px-4 py-3 font-semibold">Token</th>
-                                <th className="px-4 py-3 font-semibold">Recipients</th>
-                                <th className="px-4 py-3 font-semibold">Total sent</th>
-                                <th className="px-4 py-3 font-semibold">Transaction</th>
+                                <th className={HISTORY_TH_CLASS}>Created</th>
+                                <th className={HISTORY_TH_CLASS}>Type</th>
+                                <th className={HISTORY_TH_CLASS}>Token</th>
+                                <th className={HISTORY_TH_CLASS}>Recipients</th>
+                                <th className={HISTORY_TH_CLASS}>Total sent</th>
+                                <th className={HISTORY_TH_CLASS}>Transaction</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -336,20 +344,24 @@ export function HistoryPage() {
                                   key={row.txHash}
                                   className="border-b border-[var(--color-border-light)] last:border-b-0"
                                 >
-                                  <td className="px-4 py-3 whitespace-nowrap text-[var(--color-text-secondary)]">
+                                  <td
+                                    className={`${HISTORY_TD_CLASS} whitespace-nowrap text-[var(--color-text-secondary)]`}
+                                  >
                                     {formatActivityDate(row.createdAt)}
                                   </td>
-                                  <td className="px-4 py-3">Disperse</td>
-                                  <td className="px-4 py-3">
+                                  <td className={HISTORY_TD_CLASS}>
+                                    <ActivityTypeCell type="disperse" />
+                                  </td>
+                                  <td className={HISTORY_TD_CLASS}>
                                     <AdminTokenCell symbol={row.tokenSymbol} />
                                   </td>
-                                  <td className="px-4 py-3">{row.recipientCount}</td>
-                                  <td className="px-4 py-3 font-medium tabular-nums">
+                                  <td className={HISTORY_TD_CLASS}>{row.recipientCount}</td>
+                                  <td className={`${HISTORY_TD_CLASS} font-medium tabular-nums`}>
                                     {formatBalanceDisplay(row.totalAmount, CONFIDENTIAL_DECIMALS)}
                                     {row.tokenSymbol ? ` ${row.tokenSymbol}` : ''}
                                   </td>
-                                  <td className="px-4 py-3">
-                                    <div className="flex flex-wrap items-center gap-2">
+                                  <td className={HISTORY_TD_CLASS}>
+                                    <div className="flex flex-nowrap items-center gap-2">
                                       <a
                                         href={sepoliaTxUrl(row.txHash)}
                                         target="_blank"

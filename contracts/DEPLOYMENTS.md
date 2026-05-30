@@ -23,6 +23,8 @@ cd frontend && npm install
 node ../contracts/scripts/sync-abis-from-sdk.mjs
 ```
 
+Exports: airdrop factory, disperse singleton, vesting factory, and vesting manager (batch create / claim live on the manager clone).
+
 The SDK bundles ABIs in JavaScript; this script re-exports the same definitions to JSON for the `contracts/` folder.
 
 ## If you need custom Solidity later

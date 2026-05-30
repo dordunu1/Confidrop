@@ -4,7 +4,7 @@
 
 See [DEPLOYMENTS.md](./DEPLOYMENTS.md) for addresses, bounty FAQ, and why we do not vendor TokenOps `.sol` sources here.
 
-The **TokenOps SDK already ships typed ABIs**; the frontend imports `@tokenops/sdk/fhe-airdrop` and `@tokenops/sdk/fhe-disperse` directly. Local JSON under `abi/` is for:
+The **TokenOps SDK already ships typed ABIs**; the frontend imports `@tokenops/sdk/fhe-airdrop`, `@tokenops/sdk/fhe-disperse`, and `@tokenops/sdk/fhe-vesting` directly. Local JSON under `abi/` is for:
 
 - Offline reference / debugging
 - Future custom scripts in `scripts/` without importing the full SDK
@@ -16,6 +16,8 @@ The **TokenOps SDK already ships typed ABIs**; the frontend imports `@tokenops/s
 |----------|-------------------|-------------------|
 | **ConfidentialAirdrop factory** | `0xbE6A3B78B36684fFee48De77d47Bc3393F5Acd4c` | **Yes (backup)** — you provided ✓ |
 | **DisperseConfidential singleton** | `0x710dD9885Cc9986EfD234E7719483147a6d8DBb4` | **Yes (backup)** — you provided ✓ |
+| **ConfidentialVesting factory** | `0xA87701CE9A52D43681600583a99c85b50DbE3150` | **Yes (backup)** — factory ABI ✓ |
+| **ConfidentialVesting manager** (per-user clone) | Deployed at runtime | **Yes (backup)** — manager ABI ✓ |
 | **ConfidentialAirdrop clone** (per campaign) | Deployed at runtime | **Optional** — SDK exports clone ABI; address changes each campaign |
 | **Disperse wallet clones** (per user) | Deterministic from `register()` | **Optional** — SDK handles via `useRegister` |
 | **cZAMAMock (ERC-7984)** | `0xf2D628d2598aF4eAF94CB76a437Ff86CA78FfbFB` | **Not required** — SDK exports `erc7984OperatorAbi` for `setOperator` |
@@ -24,6 +26,8 @@ The **TokenOps SDK already ships typed ABIs**; the frontend imports `@tokenops/s
 
 - [ConfidentialAirdropFactory.json](./abi/ConfidentialAirdropFactory.json)
 - [DisperseConfidential.json](./abi/DisperseConfidential.json)
+- [ConfidentialVestingFactory.json](./abi/ConfidentialVestingFactory.json)
+- [ConfidentialVestingManager.json](./abi/ConfidentialVestingManager.json)
 - [addresses.json](./addresses.json)
 
 Regenerate ABIs from the installed SDK:

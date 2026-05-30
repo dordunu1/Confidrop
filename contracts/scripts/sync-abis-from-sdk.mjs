@@ -25,6 +25,16 @@ const exports = [
     importPath: path.join(sdkRoot, 'fhe-disperse/index.js'),
     exportName: 'disperseConfidentialAbi',
   },
+  {
+    out: 'ConfidentialVestingFactory.json',
+    importPath: path.join(sdkRoot, 'fhe-vesting/index.js'),
+    exportName: 'confidentialVestingFactoryAbi',
+  },
+  {
+    out: 'ConfidentialVestingManager.json',
+    importPath: path.join(sdkRoot, 'fhe-vesting/index.js'),
+    exportName: 'confidentialVestingManagerAbi',
+  },
 ];
 
 async function main() {

@@ -46,6 +46,12 @@ export function LandingPage() {
                 <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
               </Button>
             </Link>
+            <Link to="/vesting">
+              <Button variant="secondary" className="gap-2">
+                Launch vesting
+                <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
+              </Button>
+            </Link>
           </div>
         </section>
 

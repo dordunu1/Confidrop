@@ -1,7 +1,8 @@
 import { SEPOLIA_CHAIN_ID } from '@/lib/chains';
+import { SEPOLIA_BLOCKSCOUT_URL } from '@/lib/externalLinks';
 
 export function sepoliaTxUrl(hash: string): string {
-  return `https://sepolia.etherscan.io/tx/${hash}`;
+  return `${SEPOLIA_BLOCKSCOUT_URL}/tx/${hash}`;
 }
 
 export function formatActivityDate(iso: string): string {

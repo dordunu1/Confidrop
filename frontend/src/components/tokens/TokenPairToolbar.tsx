@@ -1,14 +1,34 @@
+import { useEffect } from 'react';
 import { useSelectedPair } from '@/hooks/useSelectedPair';
+import { useRevealedConfidentialBalance, type BalanceGateSnapshot } from '@/hooks/useRevealedConfidentialBalance';
 import { shieldedLabel } from '@/lib/tokenLabels';
 import { TokenPicker } from './TokenPicker';
-import { ConfidentialBalanceCard } from './ConfidentialBalanceCard';
+import {
+  ConfidentialBalanceCard,
+  useBalanceDisplayText,
+} from './ConfidentialBalanceCard';
 
 type Props = {
   description?: string;
+  balanceHint?: string;
+  onBalanceGateChange?: (gate: BalanceGateSnapshot) => void;
 };
 
-export function TokenPairToolbar({ description }: Props) {
+export function TokenPairToolbar({ description, balanceHint, onBalanceGateChange }: Props) {
   const { pairs, selected, selectPair, isRegistrySyncing } = useSelectedPair();
+  const balance = useRevealedConfidentialBalance(selected?.confidential);
+
+  useEffect(() => {
+    onBalanceGateChange?.(balance.snapshot);
+  }, [balance.snapshot, onBalanceGateChange]);
+
+  const balanceText = useBalanceDisplayText(
+    balance.isConnected,
+    selected?.confidential,
+    balance.revealed,
+    balance.isBusy,
+    balance.decryptedBalance,
+  );
 
   return (
     <div className="mt-6 space-y-4">
@@ -33,7 +53,15 @@ export function TokenPairToolbar({ description }: Props) {
           onChange={selectPair}
         />
       </div>
-      <ConfidentialBalanceCard pair={selected} />
+      <ConfidentialBalanceCard
+        pair={selected}
+        isConnected={balance.isConnected}
+        revealed={balance.revealed}
+        isBusy={balance.isBusy}
+        balanceText={balanceText}
+        onToggleDecrypt={balance.toggleDecrypt}
+        hint={balanceHint}
+      />
     </div>
   );
 }

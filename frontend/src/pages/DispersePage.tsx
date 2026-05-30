@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAccount, useBalance, usePublicClient } from 'wagmi';
+import type { Hex } from 'viem';
 import toast from 'react-hot-toast';
 import {
   useApproveTokenOnWallets,
@@ -38,6 +39,9 @@ import {
   useSetFactoryOperator,
   waitForReceipt,
 } from '@/hooks/useFactoryOperator';
+import type { BalanceGateSnapshot } from '@/hooks/useRevealedConfidentialBalance';
+import { canFundWithBalance, FundBalanceGuide } from '@/components/wizard/FundBalanceGuide';
+import { isSupabaseConfigured, recordDisperseActivity } from '@/lib/supabase/disperseRepository';
 
 const STEPS: WizardStepDef[] = [
   { id: 'register', title: 'Register', subtitle: 'Deploy wallet pair' },
@@ -65,6 +69,11 @@ export function DispersePage() {
   const [csv, setCsv] = useState('');
   const [recipients, setRecipients] = useState<RecipientRow[]>([]);
   const [disperseHash, setDisperseHash] = useState<string | null>(null);
+  const [balanceGate, setBalanceGate] = useState<BalanceGateSnapshot>({
+    revealed: false,
+    balance: undefined,
+    isBusy: false,
+  });
 
   const { data: isRegistered, refetch: refetchRegistered } = useIsRegistered({
     address: singleton,
@@ -114,6 +123,11 @@ export function DispersePage() {
   const recipientsDone = recipients.length > 0;
   const preflightReady = preflight?.ready === true && approveDone;
   const disperseDone = Boolean(disperseHash);
+  const totalPayout = useMemo(
+    () => (recipients.length > 0 ? totalRecipientAmount(recipients) : 0n),
+    [recipients],
+  );
+  const canDisperse = canFundWithBalance(balanceGate, totalPayout);
   const protocolFeeWei = preflight?.feeEth;
   const hasEnoughEthForFee =
     protocolFeeWei != null && walletBalance?.value != null
@@ -251,6 +265,20 @@ export function DispersePage() {
         amounts,
       });
       setDisperseHash(hash);
+      if (isSupabaseConfigured() && address) {
+        try {
+          await recordDisperseActivity({
+            adminAddress: address,
+            txHash: hash as Hex,
+            recipientCount: recipients.length,
+            totalAmount: totalPayout,
+            tokenSymbol: selected?.symbol,
+            singletonAddress: singleton,
+          });
+        } catch {
+          /* history is best-effort */
+        }
+      }
       await invalidateDisperseQueries(queryClient);
       toast.success('Confidential disperse submitted', { id: 'disperse' });
       setStep('disperse');
@@ -266,7 +294,11 @@ export function DispersePage() {
         Bulk payout any Sepolia confidential token — amounts stay encrypted on-chain.
       </p>
 
-      <TokenPairToolbar description="Pick the ERC-7984 token to disperse. Your decrypted balance is on your wallet; disperse moves it through two subwallets." />
+      <TokenPairToolbar
+        description="Pick the ERC-7984 token to disperse. Decrypt your balance before confirming — payout must fit within what you hold."
+        balanceHint="Required before Disperse — compares your decrypted balance to the total payout."
+        onBalanceGateChange={setBalanceGate}
+      />
 
       <WalletGate>
         <SepoliaGate>
@@ -420,6 +452,15 @@ export function DispersePage() {
                     : undefined
                 }
               />
+              {totalPayout > 0n ? (
+                <FundBalanceGuide
+                  className="mt-4"
+                  gate={balanceGate}
+                  requiredAmount={totalPayout}
+                  pair={selected}
+                  actionLabel="disperse to these recipients"
+                />
+              ) : null}
             </WizardSection>
           )}
 
@@ -432,6 +473,31 @@ export function DispersePage() {
                 <p className="text-sm text-[var(--color-text-tertiary)]">Load recipients first.</p>
               ) : (
                 <>
+                  <div className="mb-4 border border-[var(--color-border-light)] bg-[var(--color-surface)] p-4 sm:p-5">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
+                      Total confidential payout
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-1">
+                      <p className="text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl">
+                        {formatBalanceDisplay(totalPayout, dec)}
+                      </p>
+                      {selected ? (
+                        <span className="inline-flex items-center gap-2 pb-0.5 text-sm font-semibold">
+                          <TokenAvatar
+                            label={tokenLabel}
+                            shielded
+                            iconSlug={iconSlugForPair(selected)}
+                            size="sm"
+                          />
+                          {tokenLabel}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-2 text-xs text-[var(--color-text-secondary)]">
+                      {recipients.length} recipient{recipients.length === 1 ? '' : 's'} · encrypted
+                      on-chain when you confirm
+                    </p>
+                  </div>
                   <StatusCheckPanel
                     items={[
                       {
@@ -510,11 +576,18 @@ export function DispersePage() {
                       </p>
                     ) : null}
                   </StatusCheckPanel>
+                  <FundBalanceGuide
+                    className="mt-4"
+                    gate={balanceGate}
+                    requiredAmount={totalPayout}
+                    pair={selected}
+                    actionLabel="disperse confidential tokens"
+                  />
                   <ZamaGate>
                     <Button
                       className="mt-5"
                       loading={disperse.isPending}
-                      disabled={!preflightReady || Boolean(disperseHash)}
+                      disabled={!preflightReady || Boolean(disperseHash) || !canDisperse}
                       onClick={() => void onDisperse()}
                     >
                       {disperseHash ? 'Disperse complete' : 'Disperse confidential tokens'}

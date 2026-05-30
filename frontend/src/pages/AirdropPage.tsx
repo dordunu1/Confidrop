@@ -37,6 +37,8 @@ import {
   publishCampaignClaims,
 } from '@/lib/supabase/claimsRepository';
 import { useFactoryOperatorStatus, useSetFactoryOperator, waitForReceipt } from '@/hooks/useFactoryOperator';
+import type { BalanceGateSnapshot } from '@/hooks/useRevealedConfidentialBalance';
+import { canFundWithBalance, FundBalanceGuide } from '@/components/wizard/FundBalanceGuide';
 import { useOptionalZamaSDK } from '@/providers/ZamaSdkProvider';
 import { WalletGate } from '@/components/wizard/WalletGate';
 import { SepoliaGate } from '@/components/wizard/SepoliaGate';
@@ -165,7 +167,7 @@ export function AirdropPage() {
   const [step, setStep] = useState<StepId>('operator');
   const [fundAmount, setFundAmount] = useState('10');
   const [daysOpen, setDaysOpen] = useState('30');
-  const [userSalt, setUserSalt] = useState(() => randomUserSalt());
+  const [userSalt] = useState(() => randomUserSalt());
   const [airdropAddress, setAirdropAddress] = useState<Address | null>(null);
   const [csv, setCsv] = useState('');
   const [recipients, setRecipients] = useState<RecipientRow[]>([]);
@@ -176,6 +178,11 @@ export function AirdropPage() {
   const [manifestHostUrl, setManifestHostUrl] = useState('');
   const [supabasePublished, setSupabasePublished] = useState(false);
   const [publishingSupabase, setPublishingSupabase] = useState(false);
+  const [balanceGate, setBalanceGate] = useState<BalanceGateSnapshot>({
+    revealed: false,
+    balance: undefined,
+    isBusy: false,
+  });
 
   const publishToSupabase = useCallback(
     async (claims: IssuedClaim[], quiet = false) => {
@@ -253,6 +260,18 @@ export function AirdropPage() {
   }, [recipients.length]);
 
   const parsedFund = parseTokenAmount(fundAmount, dec);
+  const totalAllocation = useMemo(
+    () => (recipients.length > 0 ? totalRecipientAmount(recipients) : 0n),
+    [recipients],
+  );
+  const canCreateAndFund = canFundWithBalance(balanceGate, parsedFund);
+  const campaignFundCoversTotal =
+    parsedFund != null && parsedFund > 0n && totalAllocation > 0n && parsedFund >= totalAllocation;
+  const canIssueClaims =
+    balanceGate.revealed &&
+    totalAllocation > 0n &&
+    recipients.length > 0 &&
+    campaignFundCoversTotal;
 
   const onSetOperator = async () => {
     if (!token) {
@@ -445,7 +464,11 @@ export function AirdropPage() {
         Launch an EIP-712 gated airdrop with encrypted allocations on any Sepolia confidential token.
       </p>
 
-      <TokenPairToolbar description="Pick the ERC-7984 token to fund and distribute." />
+      <TokenPairToolbar
+        description="Pick the ERC-7984 token to fund and distribute. Decrypt your balance before funding or issuing."
+        balanceHint="Required before Create & fund or Issue — confirms you have enough confidential tokens."
+        onBalanceGateChange={setBalanceGate}
+      />
 
       <WalletGate>
         <SepoliaGate>
@@ -535,13 +558,6 @@ export function AirdropPage() {
                     onChange={(e) => setDaysOpen(e.target.value)}
                   />
                 </div>
-                <Input
-                  className="mt-4"
-                  label="Campaign salt (bytes32)"
-                  value={userSalt}
-                  onChange={(e) => setUserSalt(e.target.value as `0x${string}`)}
-                  hint="Unique per campaign — determines clone address"
-                />
                 {airdropAddress ? (
                   <div className="mt-4">
                     <DetailCardsPanel
@@ -556,10 +572,17 @@ export function AirdropPage() {
                     />
                   </div>
                 ) : null}
+                <FundBalanceGuide
+                  className="mt-4"
+                  gate={balanceGate}
+                  requiredAmount={parsedFund}
+                  pair={selected}
+                  actionLabel="create and fund this campaign"
+                />
                 <Button
                   className="mt-5"
                   loading={createCampaign.isPending}
-                  disabled={!operatorDone || !parsedFund}
+                  disabled={!operatorDone || !parsedFund || !canCreateAndFund}
                   onClick={() => void onCreateCampaign()}
                 >
                   Create & fund airdrop
@@ -586,6 +609,15 @@ export function AirdropPage() {
                     : undefined
                 }
               />
+              {totalAllocation > 0n ? (
+                <FundBalanceGuide
+                  className="mt-4"
+                  gate={balanceGate}
+                  requiredAmount={totalAllocation}
+                  pair={selected}
+                  actionLabel="fund and issue this airdrop"
+                />
+              ) : null}
             </WizardSection>
           )}
 
@@ -601,8 +633,35 @@ export function AirdropPage() {
                   <p className="text-sm text-[var(--color-text-secondary)]">
                     Campaign{' '}
                     <span className="font-mono text-xs">{shortenAddress(airdropAddress, 8, 6)}</span>
-                    · {recipients.length} recipients
+                    · {recipients.length} recipients · total{' '}
+                    {formatBalanceDisplay(totalAllocation, dec)} {tokenLabel}
                   </p>
+                  <FundBalanceGuide
+                    className="mt-4"
+                    gate={balanceGate}
+                    requiredAmount={totalAllocation}
+                    pair={selected}
+                    actionLabel="issue claim authorizations"
+                    fundedExternally={campaignFundCoversTotal}
+                    fundedExternallyMessage={
+                      parsedFund && campaignFundCoversTotal
+                        ? `Campaign funded with ${formatBalanceDisplay(parsedFund, dec)} ${tokenLabel} — covers ${formatBalanceDisplay(totalAllocation, dec)} for recipients.`
+                        : undefined
+                    }
+                    proceedAllowed={campaignFundCoversTotal}
+                  />
+                  {campaignDone && !campaignFundCoversTotal && totalAllocation > 0n ? (
+                    <div className="mt-4 border border-[var(--color-error)]/40 bg-[var(--color-error)]/5 px-4 py-3 text-sm">
+                      <p className="font-semibold text-[var(--color-text-primary)]">
+                        Campaign was under-funded
+                      </p>
+                      <p className="mt-1 text-[var(--color-text-secondary)]">
+                        You funded {formatBalanceDisplay(parsedFund ?? 0n, dec)} {tokenLabel} but
+                        recipients total {formatBalanceDisplay(totalAllocation, dec)}. Create a new
+                        campaign with a higher fund amount.
+                      </p>
+                    </div>
+                  ) : null}
                   {issueApiConfigured ? (
                     <label className="mt-4 flex cursor-pointer items-start gap-3 border border-[var(--color-border-light)] bg-[var(--color-surface)] p-3 text-sm">
                       <input
@@ -627,7 +686,7 @@ export function AirdropPage() {
                       <Button
                         className="mt-4"
                         loading={issuing}
-                        disabled={!recipients.length || issuing}
+                        disabled={!canIssueClaims || issuing}
                         onClick={() => void onIssueClaims()}
                       >
                         Issue all via backend
@@ -646,7 +705,7 @@ export function AirdropPage() {
                       <Button
                         className="mt-4"
                         loading={issuing}
-                        disabled={!recipients.length || issuing || !zamaSDK?.relayer}
+                        disabled={!canIssueClaims || issuing || !zamaSDK?.relayer}
                         onClick={() => void onIssueClaims()}
                       >
                         Issue all claim authorizations

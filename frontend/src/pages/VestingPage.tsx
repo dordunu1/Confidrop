@@ -24,6 +24,8 @@ import {
   useSetFactoryOperator,
   waitForReceipt,
 } from '@/hooks/useFactoryOperator';
+import type { BalanceGateSnapshot } from '@/hooks/useRevealedConfidentialBalance';
+import { canFundWithBalance, FundBalanceGuide } from '@/components/wizard/FundBalanceGuide';
 import { useOptionalZamaSDK } from '@/providers/ZamaSdkProvider';
 import { WalletGate } from '@/components/wizard/WalletGate';
 import { SepoliaGate } from '@/components/wizard/SepoliaGate';
@@ -62,6 +64,11 @@ export function VestingPage() {
   const [durationDays, setDurationDays] = useState('7');
   const [cliffDays, setCliffDays] = useState('0');
   const [initialUnlockPct, setInitialUnlockPct] = useState('10');
+  const [balanceGate, setBalanceGate] = useState<BalanceGateSnapshot>({
+    revealed: false,
+    balance: undefined,
+    isBusy: false,
+  });
 
   const { data: isManagerOperator, refetch: refetchManagerOperator } = useFactoryOperatorStatus(
     token,
@@ -83,6 +90,7 @@ export function VestingPage() {
   const scheduleDone = Boolean(vestingId);
   const recipientValid = isAddress(recipientInput);
   const parsedAmount = parseTokenAmount(amountLabel, dec);
+  const canCreateSchedule = canFundWithBalance(balanceGate, parsedAmount);
 
   const completed = useMemo(() => {
     const s = new Set<string>();
@@ -200,7 +208,11 @@ export function VestingPage() {
         Team payouts and investor unlocks with encrypted allocations on ERC-7984.
       </p>
 
-      <TokenPairToolbar description="Pick the confidential token for this vesting manager." />
+      <TokenPairToolbar
+        description="Pick the confidential token for this vesting manager. Decrypt your balance before creating a schedule."
+        balanceHint="Required before Create schedule — confirms you hold enough confidential tokens."
+        onBalanceGateChange={setBalanceGate}
+      />
 
       <WalletGate>
         <SepoliaGate>
@@ -323,10 +335,24 @@ export function VestingPage() {
                     onChange={(e) => setInitialUnlockPct(e.target.value)}
                   />
                 </div>
+                <FundBalanceGuide
+                  className="mt-4"
+                  gate={balanceGate}
+                  requiredAmount={parsedAmount}
+                  pair={selected}
+                  actionLabel="create this vesting schedule"
+                />
                 <Button
                   className="mt-5"
                   loading={createVesting.isPending}
-                  disabled={!managerAddress || !operatorDone || !recipientValid || !parsedAmount || scheduleDone}
+                  disabled={
+                    !managerAddress ||
+                    !operatorDone ||
+                    !recipientValid ||
+                    !parsedAmount ||
+                    scheduleDone ||
+                    !canCreateSchedule
+                  }
                   onClick={() => void onCreateSchedule()}
                 >
                   {scheduleDone ? 'Schedule created' : 'Create schedule'}

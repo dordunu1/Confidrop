@@ -57,8 +57,10 @@ Stores **encrypted claim authorizations only** (no cleartext amounts). Recipient
 | `get_campaign_token_symbol` | Anyone (anon) | Token symbol for a campaign / airdrop address |
 | `list_admin_airdrop_campaigns` | Anyone (anon) | Campaigns created by admin wallet (History → Campaigns you created) |
 | `list_admin_vesting_schedules` | Anyone (anon) | Vesting schedules created by admin wallet |
+| `record_disperse_activity` | Anyone (anon) | Log a successful confidential disperse (admin history) |
+| `list_admin_disperses` | Anyone (anon) | Disperse history for admin wallet |
 
-`campaigns.admin_address` and `vesting_schedules.admin_address` are set when the admin publishes from the Airdrop wizard, Vesting wizard, or contracting server.
+`campaigns.admin_address` and `vesting_schedules.admin_address` are set when the admin publishes from the Airdrop wizard, Vesting wizard, or contracting server. Disperses are recorded after a successful on-chain disperse tx.
 
 Direct table access is revoked; only these functions are granted to `anon`.
 

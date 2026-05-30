@@ -265,7 +265,7 @@ export function HistoryPage() {
                                     {shortenAddress(row.airdropAddress, 8, 6)}
                                   </td>
                                   <td className="px-4 py-3">{row.claimCount}</td>
-                                  <td className="px-4 py-3">
+                                  <td className="px-4 py-3 align-middle whitespace-nowrap">
                                     <AdminClaimLinkActions airdropAddress={row.airdropAddress} />
                                   </td>
                                 </tr>

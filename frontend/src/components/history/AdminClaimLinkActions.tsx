@@ -16,26 +16,20 @@ export function AdminClaimLinkActions({ airdropAddress }: { airdropAddress: Addr
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex items-center gap-2 whitespace-nowrap">
       <Link
         to={claimPath}
-        className="text-xs font-semibold underline underline-offset-2"
+        className="shrink-0 text-xs font-semibold underline underline-offset-2"
       >
         Open
       </Link>
       <Button
         variant="secondary"
         size="sm"
+        className="shrink-0"
         onClick={() => copy(claimUrl, 'Claim link copied')}
       >
         Copy link
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => copy(airdropAddress, 'Campaign address copied')}
-      >
-        Copy address
       </Button>
     </div>
   );

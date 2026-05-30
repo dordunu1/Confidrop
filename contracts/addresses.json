@@ -1,0 +1,16 @@
+{
+  "sepolia": {
+    "chainId": 11155111,
+    "tokenOps": {
+      "confidentialAirdropFactory": "0xbE6A3B78B36684fFee48De77d47Bc3393F5Acd4c",
+      "disperseConfidential": "0x710dD9885Cc9986EfD234E7719483147a6d8DBb4",
+      "confidentialVestingFactory": "0xA87701CE9A52D43681600583a99c85b50DbE3150"
+    },
+    "distributionToken": {
+      "name": "Confidential ZAMA (Mock)",
+      "symbol": "cZAMAMock",
+      "confidential": "0xf2D628d2598aF4eAF94CB76a437Ff86CA78FfbFB",
+      "underlying": "0x75355a85c6FB9df5f0C80FF54e8747EEe9a0BF57"
+    }
+  }
+}

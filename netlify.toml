@@ -1,0 +1,27 @@
+# Deploy ConfiDrop frontend (Vite → static).
+#
+# GitHub / Netlify setup:
+# - If this repo root IS `tokenops-x`, leave "Base directory" empty in Netlify.
+# - If the repo root is the parent monorepo, set Netlify "Base directory" to `tokenops/tokenops-x`
+#   (this file must live inside that folder).
+
+[build]
+  base = "frontend"
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# React Router — client-side routes
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Zama FHE in the browser needs cross-origin isolation (matches vite preview headers).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Embedder-Policy = "require-corp"

@@ -1,0 +1,32 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AppShell } from './components/layout/AppShell';
+import { LandingPage } from './pages/LandingPage';
+import { AirdropPage } from './pages/AirdropPage';
+import { DispersePage } from './pages/DispersePage';
+import { ClaimHubPage } from './pages/ClaimHubPage';
+import { HistoryPage } from './pages/HistoryPage';
+import { ShieldPage } from './pages/ShieldPage';
+import { UnshieldPage } from './pages/UnshieldPage';
+import { DecryptPage } from './pages/DecryptPage';
+import { VestingPage } from './pages/VestingPage';
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route element={<AppShell />}>
+          <Route path="/airdrop" element={<AirdropPage />} />
+          <Route path="/disperse" element={<DispersePage />} />
+          <Route path="/claim" element={<ClaimHubPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/shield" element={<ShieldPage />} />
+          <Route path="/unshield" element={<UnshieldPage />} />
+          <Route path="/decrypt" element={<DecryptPage />} />
+          <Route path="/vesting" element={<VestingPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

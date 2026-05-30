@@ -1,0 +1,126 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600&display=swap');
+
+@import 'tailwindcss';
+
+:root {
+  --brand-yellow-500: #ffd208;
+  --brand-yellow-300: #ffe46b;
+  --gradient-hero: radial-gradient(circle at 30% 20%, #fffae6 0%, #ffe46b 100%);
+}
+
+:root,
+html[data-theme='light'] {
+  color-scheme: light;
+  --background: #f0f0f0;
+  --foreground: #000000cc;
+  --card: #fcfcfca3;
+  --card-solid: #ffffff;
+  --primary: var(--brand-yellow-500);
+  --primary-foreground: #000000;
+  --muted-foreground: #0000007a;
+  --border: #0000001a;
+  --destructive: #dd3232;
+
+  --color-bg-light: var(--background);
+  --color-bg-white: var(--card-solid);
+  --color-bg-sidebar: #fcfcfc;
+  --color-text-primary: #111111;
+  --color-text-secondary: #374151;
+  --color-text-tertiary: #6b7280;
+  --color-text-on-primary: #000000;
+  --color-primary: var(--primary);
+  --color-border-light: var(--border);
+  --color-error: var(--destructive);
+  --color-success: #0a9429;
+  --glass-stroke: linear-gradient(180deg, #ffffff 0%, #ffffff85 50%, #ffffff52 100%);
+  --shadow-glass: 0 2px 32px #0000000a, inset 0 0 24px #00000005;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #ffffffcc;
+  --card: #1c1c1ca3;
+  --card-solid: #1c1c1c;
+  --primary: var(--brand-yellow-500);
+  --primary-foreground: #000000;
+  --muted-foreground: #ffffff85;
+  --border: #ffffff1a;
+  --destructive: #dd3232;
+
+  --color-bg-light: var(--background);
+  --color-bg-white: var(--card-solid);
+  --color-bg-sidebar: #141414;
+  --color-text-primary: #f5f5f5;
+  --color-text-secondary: #d1d5db;
+  --color-text-tertiary: #9ca3af;
+  --color-text-on-primary: #000000;
+  --color-primary: var(--primary);
+  --color-border-light: #333333;
+  --color-error: var(--destructive);
+  --color-success: #34d399;
+  --glass-stroke: linear-gradient(180deg, #ffffff33 0%, #ffffff14 50%, #ffffff0a 100%);
+  --shadow-glass: 0 2px 32px #00000040, inset 0 0 24px #ffffff08;
+}
+
+html {
+  font-family: Inter, system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--color-bg-light);
+  color: var(--color-text-primary);
+}
+
+button:not(:disabled),
+[type='button']:not(:disabled),
+[role='button']:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+[type='button']:disabled {
+  cursor: not-allowed;
+}
+
+h1,
+h2,
+h3 {
+  font-family: Manrope, Inter, sans-serif;
+  font-weight: 600;
+}
+
+.glass-card {
+  background: var(--card);
+  backdrop-filter: blur(12px);
+  border: 1px solid transparent;
+  background-image: linear-gradient(var(--card), var(--card)), var(--glass-stroke);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: var(--shadow-glass);
+}
+
+.hero-gradient {
+  background: var(--gradient-hero);
+}
+
+html[data-theme='dark'] .hero-gradient {
+  background: linear-gradient(135deg, #8756001f 0%, #cb8e005c 100%);
+}
+
+.landing-feature-card {
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg-white);
+  padding: 1.5rem;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 8px 24px rgb(0 0 0 / 0.06);
+}
+
+html[data-theme='dark'] .landing-feature-card {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.2),
+    0 8px 24px rgb(0 0 0 / 0.35);
+}

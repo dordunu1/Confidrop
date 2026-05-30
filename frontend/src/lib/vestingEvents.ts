@@ -1,0 +1,49 @@
+import {
+  confidentialVestingManagerAbi,
+  type VestingParams,
+} from '@tokenops/sdk/fhe-vesting';
+import type { PublicClient, TransactionReceipt } from 'viem';
+import { parseEventLogs } from 'viem';
+
+export function parseVestingIdFromReceipt(receipt: TransactionReceipt): `0x${string}` {
+  const events = parseEventLogs({
+    abi: confidentialVestingManagerAbi,
+    eventName: 'VestingCreated',
+    logs: receipt.logs,
+  });
+  const first = events[0];
+  if (!first) throw new Error('VestingCreated event not found in receipt');
+  return first.args.vestingId as `0x${string}`;
+}
+
+export function buildVestingParams(args: {
+  recipient: `0x${string}`;
+  startTimestamp: number;
+  durationDays: number;
+  cliffDays: number;
+  releaseIntervalSecs: number;
+  initialUnlockBps: number;
+  isRevocable: boolean;
+}): VestingParams {
+  const end = args.startTimestamp + args.durationDays * 86400;
+  return {
+    recipient: args.recipient,
+    startTimestamp: args.startTimestamp,
+    endTimestamp: end,
+    cliffSeconds: args.cliffDays * 86400,
+    releaseIntervalSecs: args.releaseIntervalSecs,
+    timelockSeconds: 0,
+    initialUnlockBps: args.initialUnlockBps,
+    cliffAmountBps: 0,
+    isRevocable: args.isRevocable,
+  };
+}
+
+export async function waitAndParseVestingId(
+  publicClient: PublicClient,
+  hash: `0x${string}`,
+): Promise<{ receipt: TransactionReceipt; vestingId: `0x${string}` }> {
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  const vestingId = parseVestingIdFromReceipt(receipt);
+  return { receipt, vestingId };
+}

@@ -1,0 +1,34 @@
+import { SEPOLIA_CHAIN_ID } from '@/lib/chains';
+
+export function sepoliaTxUrl(hash: string): string {
+  return `https://sepolia.etherscan.io/tx/${hash}`;
+}
+
+export function formatActivityDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  } catch {
+    return iso;
+  }
+}
+
+export function activityReferenceLabel(row: {
+  claimType: 'airdrop' | 'vesting';
+  airdropAddress?: string;
+  managerAddress?: string;
+  vestingId?: string;
+}): string {
+  if (row.claimType === 'airdrop' && row.airdropAddress) {
+    return row.airdropAddress;
+  }
+  if (row.claimType === 'vesting' && row.vestingId) {
+    return row.vestingId;
+  }
+  if (row.managerAddress) return row.managerAddress;
+  return '—';
+}
+
+export const ACTIVITY_CHAIN_ID = SEPOLIA_CHAIN_ID;

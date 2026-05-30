@@ -1,0 +1,47 @@
+# Local planning notes & mirrored SDK docs (keep out of GitHub)
+CONCEPT.md
+docs/
+CONFIDROP_SERVER_SIDE_ISSUING.md
+CONFIDROP_SUPABASE_PRODUCTION.md
+QUALITY.md
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Frontend build
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Contracting server (Railway)
+contracting-server/node_modules/
+contracting-server/dist/
+contracting-server/.env
+contracting-server/.env.*
+!contracting-server/.env.example
+
+# Contracts tooling (ABIs only in repo — not node_modules)
+contracts/node_modules/
+contracts/cache/
+
+# Tests
+test/node_modules/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs & OS
+npm-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Netlify local CLI
+.netlify/

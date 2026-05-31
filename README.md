@@ -5,6 +5,9 @@ Confidential token distribution on the **Zama Protocol** — built for the **Tok
 Recipients never see cleartext amounts until they **reveal** with their wallet. Admins share one campaign link; the app handles encrypted lookup, claim, and history.
 
 ---
+<img width="589" height="592" alt="image" src="https://github.com/user-attachments/assets/cc7b4fde-2f70-459e-9ba4-c6d27e484327" />
+
+
 
 ## Architecture overview
 

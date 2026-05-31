@@ -238,6 +238,7 @@ This folder is the **GitHub repo root** for [Confidrop](https://github.com/dordu
 **Sepolia (via `contracts/addresses.json`):**
 
 - Confidential airdrop factory: `0xbE6A3B78B36684fFee48De77d47Bc3393F5Acd4c`
+- Confidential vesting factory: `0xA87701CE9A52D43681600583a99c85b50DbE3150`
 - Disperse singleton: `0x710dD9885Cc9986EfD234E7719483147a6d8DBb4`
 
 The `contracts/` folder holds deployment references and ABI exports for judges and tools — not a copy of TokenOps Solidity sources.

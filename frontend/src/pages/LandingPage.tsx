@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowRight01Icon,
@@ -9,7 +9,11 @@ import {
   TimeScheduleIcon,
   ViewOffIcon,
 } from '@hugeicons/core-free-icons';
+import { RolePickerModal } from '@/components/layout/RolePickerModal';
 import { Button } from '@/components/ui/Button';
+import { homePathForRole } from '@/lib/appRole';
+import { useAppRole } from '@/providers/AppRoleProvider';
+import { useNavigate } from 'react-router-dom';
 
 const WHY_POINTS = [
   {
@@ -45,15 +49,31 @@ const HOW_STEPS = [
 ] as const;
 
 export function LandingPage() {
+  const navigate = useNavigate();
+  const { role, enterAsIssuer, enterAsRecipient, selectRole } = useAppRole();
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  const handleOpenApp = () => {
+    if (role) {
+      navigate(homePathForRole(role));
+      return;
+    }
+    setPickerOpen(true);
+  };
+
+  const handlePickerSelect = (next: 'issuer' | 'recipient') => {
+    setPickerOpen(false);
+    selectRole(next);
+  };
+
   return (
     <div className="min-h-[100dvh] bg-[var(--color-bg-light)]">
-      <header className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4">
+      {pickerOpen ? (
+        <RolePickerModal onSelect={handlePickerSelect} onClose={() => setPickerOpen(false)} />
+      ) : null}
+
+      <header className="mx-auto max-w-4xl px-4 py-4">
         <span className="font-[family-name:var(--font-heading)] text-lg font-semibold">ConfiDrop</span>
-        <Link to="/airdrop">
-          <Button variant="secondary" size="sm">
-            Open app
-          </Button>
-        </Link>
       </header>
 
       <div className="mx-auto max-w-4xl px-4 pb-16 pt-4 sm:pb-20 sm:pt-8">
@@ -69,25 +89,15 @@ export function LandingPage() {
             individual allocation sizes on-chain. Recipients verify and decrypt only their own
             amount.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/airdrop">
-              <Button variant="secondary" className="gap-2">
-                Launch airdrop
-                <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-              </Button>
-            </Link>
-            <Link to="/disperse">
-              <Button variant="secondary" className="gap-2">
-                Bulk disperse
-                <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-              </Button>
-            </Link>
-            <Link to="/vesting">
-              <Button variant="secondary" className="gap-2">
-                Launch vesting
-                <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-              </Button>
-            </Link>
+          <div className="mt-8">
+            <Button className="gap-2" onClick={handleOpenApp}>
+              Open ConfiDrop
+              <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
+            </Button>
+            <p className="mt-3 max-w-md text-xs text-[var(--color-text-secondary)]">
+              Issuing an airdrop, disperse, or vesting — or claiming as a recipient. You&apos;ll
+              pick your path on the next step.
+            </p>
           </div>
         </section>
 
@@ -133,13 +143,14 @@ export function LandingPage() {
               <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
                 Set factory operator, fund your campaign, and share claim links with recipients.
               </p>
-              <Link
-                to="/airdrop"
+              <button
+                type="button"
+                onClick={() => enterAsIssuer('/airdrop')}
                 className="mt-5 inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
               >
                 Airdrop wizard
                 <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
-              </Link>
+              </button>
             </article>
 
             <article className="landing-feature-card">
@@ -149,13 +160,14 @@ export function LandingPage() {
                 Bulk payout any registry confidential token to many wallets in one encrypted
                 transaction.
               </p>
-              <Link
-                to="/disperse"
+              <button
+                type="button"
+                onClick={() => enterAsIssuer('/disperse')}
                 className="mt-5 inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
               >
                 Disperse wizard
                 <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
-              </Link>
+              </button>
             </article>
 
             <article className="landing-feature-card">
@@ -169,13 +181,14 @@ export function LandingPage() {
                 Deploy a manager, schedule encrypted team or investor unlocks, and let recipients
                 claim over time.
               </p>
-              <Link
-                to="/vesting"
+              <button
+                type="button"
+                onClick={() => enterAsIssuer('/vesting')}
                 className="mt-5 inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
               >
                 Vesting wizard
                 <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
-              </Link>
+              </button>
             </article>
 
             <article className="landing-feature-card sm:col-span-2 lg:col-span-1">
@@ -185,13 +198,14 @@ export function LandingPage() {
                 Recipients open their campaign link, find their allocation, decrypt the confidential
                 amount, and claim tokens to their wallet.
               </p>
-              <Link
-                to="/claim"
+              <button
+                type="button"
+                onClick={() => enterAsRecipient('/claim')}
                 className="mt-5 inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
               >
                 Airdrop & vesting claim
                 <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
-              </Link>
+              </button>
             </article>
           </div>
         </section>
@@ -248,17 +262,6 @@ export function LandingPage() {
             Start on Sepolia with mock cTokens from the registry, shield test funds, and run your
             first private distribution in minutes.
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link to="/airdrop">
-              <Button className="gap-2">
-                Open app
-                <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-              </Button>
-            </Link>
-            <Link to="/claim">
-              <Button variant="secondary">I&apos;m a recipient</Button>
-            </Link>
-          </div>
         </section>
       </div>
     </div>

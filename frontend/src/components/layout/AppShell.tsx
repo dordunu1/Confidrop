@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { useAppRole } from '@/providers/AppRoleProvider';
 import { RolePickerModal } from './RolePickerModal';
 import { SwitchRoleCoachMark } from './SwitchRoleCoachMark';
+import { EligibleAirdropNotifier } from '../claim/EligibleAirdropNotifier';
 import { ThemeModeToggle } from '../ThemeModeToggle';
 import { WalletConnectControl } from '../WalletConnectControl';
 
@@ -165,6 +166,8 @@ export function AppShell() {
       {showRolePicker ? (
         <RolePickerModal onSelect={selectRole} onClose={dismissRolePicker} />
       ) : null}
+
+      <EligibleAirdropNotifier />
 
       <div className="flex min-h-[100dvh] bg-[var(--color-bg-light)] lg:h-[100dvh] lg:overflow-hidden">
         <aside className="hidden w-[260px] shrink-0 flex-col border-r border-[var(--color-border-light)] bg-[var(--color-bg-sidebar)] lg:flex">

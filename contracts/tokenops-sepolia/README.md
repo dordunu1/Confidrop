@@ -18,4 +18,4 @@ node contracts/scripts/sync-sources-from-blockscout.mjs
 
 Each subfolder includes `metadata.json` (compiler, verification date, explorer link) and the full verified source tree (main file + dependencies as published on BlockScout).
 
-Last synced: 2026-05-31T12:24:30.272Z
+Last synced: 2026-05-31T12:44:41.649Z

@@ -13,7 +13,6 @@ type Piece = {
 
 export function ConfettiCelebration({ active }: { active: boolean }) {
   const pieces = useMemo<Piece[]>(() => {
-    if (!active) return [];
     return Array.from({ length: 48 }, (_, id) => ({
       id,
       left: `${Math.random() * 100}%`,
@@ -22,7 +21,7 @@ export function ConfettiCelebration({ active }: { active: boolean }) {
       color: COLORS[id % COLORS.length]!,
       size: 6 + Math.floor(Math.random() * 6),
     }));
-  }, [active]);
+  }, []);
 
   if (!active) return null;
 

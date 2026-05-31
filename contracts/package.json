@@ -1,10 +1,26 @@
 {
   "name": "confidrop-contracts",
   "private": true,
-  "description": "Sepolia addresses and ABI exports for audited TokenOps contracts.",
+  "description": "Sepolia addresses, ABI exports, and optional ConfiDrop TokenOps redeploys.",
   "scripts": {
     "sync-abis": "node scripts/sync-abis-from-sdk.mjs",
-    "sync-sources": "node scripts/sync-sources-from-blockscout.mjs"
+    "sync-sources": "node scripts/sync-sources-from-blockscout.mjs",
+    "compile": "hardhat compile",
+    "deploy:sepolia": "node scripts/deploy-confidrop-sepolia.cjs",
+    "deploy:vesting:sepolia": "node scripts/deploy-vesting-sepolia.cjs",
+    "finalize:vesting:sepolia": "node scripts/deploy-vesting-sepolia.cjs --finalize-only"
+  },
+  "devDependencies": {
+    "@fhevm/hardhat-plugin": "^0.4.2",
+    "@fhevm/solidity": "^0.11.1",
+    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "@openzeppelin/confidential-contracts": "^0.3.1",
+    "@openzeppelin/contracts": "^5.4.0",
+    "@openzeppelin/contracts-upgradeable": "^5.4.0",
+    "dotenv": "^16.4.7",
+    "ethers": "^6.13.5",
+    "hardhat": "^2.22.18",
+    "solady": "^0.1.26"
   },
   "engines": {
     "node": ">=22"

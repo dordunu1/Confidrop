@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -9,10 +9,7 @@ import {
   ViewIcon,
   ViewOffIcon,
 } from '@hugeicons/core-free-icons';
-import {
-  useAirdropIsSignatureClaimed,
-  useGetClaimAmount,
-} from '@tokenops/sdk/fhe-airdrop/react';
+import { useGetClaimAmount } from '@tokenops/sdk/fhe-airdrop/react';
 import { useAccount } from 'wagmi';
 import { ConfettiCelebration } from '@/components/claim/ConfettiCelebration';
 import { Button } from '@/components/ui/Button';
@@ -46,15 +43,10 @@ export function EligibleAirdropModal({ claim, onClose, onSkip }: Props) {
   const [amountVisible, setAmountVisible] = useState(false);
   const [revealedAmount, setRevealedAmount] = useState<bigint | null>(null);
   const [revealError, setRevealError] = useState<string | null>(null);
-  const [showConfetti, setShowConfetti] = useState(true);
+  const [showConfetti, setShowConfetti] = useState(false);
   const [isRevealing, setIsRevealing] = useState(false);
   const [revealPhase, setRevealPhase] = useState<'access' | 'decrypt'>('access');
-
-  const alreadyClaimed = useAirdropIsSignatureClaimed({
-    address: claim.airdropAddress,
-    user: address,
-    encryptedAmountHandle: claim.payload.encryptedInput.handle,
-  });
+  const confettiKeyRef = useRef<string | null>(null);
 
   const { label: tokenLabel, symbol: resolvedSymbol, registryPair } = useAirdropTokenMeta(
     claim.airdropAddress,
@@ -64,16 +56,14 @@ export function EligibleAirdropModal({ claim, onClose, onSkip }: Props) {
   const displayTokenLabel = tokenLabel ?? displayToken ?? 'Confidential token';
 
   useEffect(() => {
+    const key = `${claim.airdropAddress}:${address ?? 'anon'}`;
+    if (confettiKeyRef.current === key) return;
+    confettiKeyRef.current = key;
+
     setShowConfetti(true);
     const timer = window.setTimeout(() => setShowConfetti(false), 4200);
     return () => window.clearTimeout(timer);
-  }, [claim.airdropAddress]);
-
-  useEffect(() => {
-    if (alreadyClaimed.data !== true || !address) return;
-    markEligibleModalDismissed(address, claim.airdropAddress);
-    onSkip();
-  }, [alreadyClaimed.data, address, claim.airdropAddress, onSkip]);
+  }, [claim.airdropAddress, address]);
 
   const dismiss = () => {
     if (address) markEligibleModalDismissed(address, claim.airdropAddress);
@@ -251,7 +241,7 @@ export function EligibleAirdropModal({ claim, onClose, onSkip }: Props) {
               Proceed to claim
               <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
             </Button>
-            <Button variant="secondary" className="flex-1" onClick={dismiss}>
+            <Button variant="secondary" className="flex-1" onClick={onSkip}>
               Not now
             </Button>
           </div>

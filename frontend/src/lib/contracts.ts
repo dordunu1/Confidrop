@@ -1,13 +1,13 @@
 import type { Address } from 'viem';
 import { SEPOLIA_CHAIN_ID } from './chains';
 
-/** TokenOps pre-deployed Sepolia contracts. Confidential token comes from registry selection. */
+/** TokenOps factory / singleton addresses (Sepolia). */
 export const TOKENOPS_CONTRACTS = {
   sepolia: {
     chainId: SEPOLIA_CHAIN_ID,
-    confidentialAirdropFactory: '0xbE6A3B78B36684fFee48De77d47Bc3393F5Acd4c' as Address,
-    disperseConfidential: '0x710dD9885Cc9986EfD234E7719483147a6d8DBb4' as Address,
-    confidentialVestingFactory: '0xA87701CE9A52D43681600583a99c85b50DbE3150' as Address,
+    confidentialAirdropFactory: '0xb0F59Eb4da1dE9cCAEEA9fbF162298E64E9d856b' as Address,
+    disperseConfidential: '0x9695FFdD8223bEF6183A0fB78Bb2CA244CAce285' as Address,
+    confidentialVestingFactory: '0xC060FB0618F236f1fCDeAAcD4E8F2CF3c731353c' as Address,
   },
 } as const;
 

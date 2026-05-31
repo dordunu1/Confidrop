@@ -7,9 +7,9 @@ ConfiDrop does **not** redeploy the core distribution logic. The app calls **aud
 
 | Role | Contract | Sepolia address | Source |
 |------|----------|-----------------|--------|
-| Confidential airdrop factory | `ConfidentialAirdrop` factory | `0xbE6A3B78B36684fFee48De77d47Bc3393F5Acd4c` | TokenOps SDK registry |
-| Confidential disperse singleton | `DisperseConfidential` | `0x710dD9885Cc9986EfD234E7719483147a6d8DBb4` | TokenOps SDK registry |
-| Confidential vesting factory | `ConfidentialVesting` factory | `0xA87701CE9A52D43681600583a99c85b50DbE3150` | TokenOps SDK registry |
+| Confidential airdrop factory | `ConfidentialAirdrop` factory | `0xb0F59Eb4da1dE9cCAEEA9fbF162298E64E9d856b` | [addresses.json](./addresses.json) |
+| Confidential disperse singleton | `DisperseConfidential` | `0x9695FFdD8223bEF6183A0fB78Bb2CA244CAce285` | [addresses.json](./addresses.json) |
+| Confidential vesting factory | `ConfidentialVesting` factory | `0xC060FB0618F236f1fCDeAAcD4E8F2CF3c731353c` | [addresses.json](./addresses.json) |
 | Example ERC-7984 token | cZAMAMock (and others from Zama registry) | see `config/official-sepolia.json` | Sepolia test tokens |
 
 Per-campaign **airdrop clone** addresses and per-user **disperse wallet pairs** are created at runtime by those factories — not checked into this repo.

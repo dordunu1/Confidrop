@@ -22,6 +22,16 @@ const SLUGS = {
   confidentialVestingFactory: 'confidential-vesting-factory',
 };
 
+/** Verified contracts deployed alongside a factory pack (merged into the same folder). */
+const LINKED_CONTRACTS = {
+  confidentialVestingFactory: [
+    {
+      key: 'confidentialVestingManagerExtension',
+      address: '0x24e015F06140dD5022bcd2C1a868C8F8F0909d02',
+    },
+  ],
+};
+
 function safeRelativePath(filePath) {
   const normalized = filePath.replace(/\\/g, '/').replace(/^\/+/, '');
   if (normalized.includes('..')) {
@@ -48,6 +58,28 @@ async function fetchVerifiedContract(address) {
     throw new Error(`Contract not verified or missing source: ${address}`);
   }
   return data;
+}
+
+async function mergeLinkedSources(slug, linked) {
+  const outDir = path.join(outRoot, slug);
+  const merged = [];
+
+  for (const { key, address } of linked) {
+    const data = await fetchVerifiedContract(address);
+    let count = 0;
+    if (data.file_path && data.source_code) {
+      merged.push(writeSourceFile(outDir, data.file_path, data.source_code));
+      count += 1;
+    }
+    for (const file of data.additional_sources ?? []) {
+      if (!file?.file_path || !file?.source_code) continue;
+      merged.push(writeSourceFile(outDir, file.file_path, file.source_code));
+      count += 1;
+    }
+    console.log(`Merged linked ${key} (${count} files) into tokenops-sepolia/${slug}/`);
+  }
+
+  return merged;
 }
 
 async function exportContract(key, address) {
@@ -92,6 +124,11 @@ async function exportContract(key, address) {
 
   fs.writeFileSync(path.join(outDir, 'metadata.json'), `${JSON.stringify(metadata, null, 2)}\n`);
 
+  const linked = LINKED_CONTRACTS[key] ?? [];
+  if (linked.length) {
+    await mergeLinkedSources(slug, linked);
+  }
+
   console.log(`Exported ${slug} (${written.length} files) → tokenops-sepolia/${slug}/`);
   return metadata;
 }
@@ -107,6 +144,7 @@ async function main() {
 
   const results = [];
   for (const [key, address] of Object.entries(tokenOps)) {
+    if (!SLUGS[key]) continue;
     results.push(await exportContract(key, address));
   }
 
@@ -120,7 +158,7 @@ Verified Solidity pulled from [Sepolia Blockscout](https://eth-sepolia.blockscou
 |--------|----------|-----------------|
 | \`confidential-airdrop-factory/\` | ConfidentialAirdropFactory | \`${tokenOps.confidentialAirdropFactory}\` |
 | \`disperse-confidential/\` | DisperseConfidential | \`${tokenOps.disperseConfidential}\` |
-| \`confidential-vesting-factory/\` | ConfidentialVestingFactory | \`${tokenOps.confidentialVestingFactory}\` |
+| \`confidential-vesting-factory/\` | ConfidentialVestingFactory (+ Manager, Extension) | \`${tokenOps.confidentialVestingFactory}\` |
 
 Refresh after TokenOps redeploys:
 

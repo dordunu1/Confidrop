@@ -613,6 +613,20 @@ export function AirdropClaimPanel() {
             loadFromSupabaseRow(row, tokenSymbol);
             return;
           }
+
+          const savedForCampaign = listClaimsForRecipient(address).find(
+            (r) => r.airdropAddress.toLowerCase() === submittedCampaign.toLowerCase(),
+          );
+          if (savedForCampaign) {
+            loadClaim(
+              submittedCampaign,
+              savedForCampaign,
+              'saved',
+              tokenSymbol ?? campaignToken ?? undefined,
+            );
+            return;
+          }
+
           setSupabaseRows(rows);
           setManifestError('No encrypted allocation for your wallet in this campaign.');
         } else {

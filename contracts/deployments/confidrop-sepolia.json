@@ -1,0 +1,13 @@
+{
+  "chainId": 11155111,
+  "deployedAt": "2026-05-29T12:00:00.000Z",
+  "note": "ConfiDrop-owned TokenOps bytecode on Sepolia.",
+  "contracts": {
+    "confidentialAirdropCloneable": "0xFF1884aaCc98894A971917f9FFBF2685A072E5Ab",
+    "confidentialAirdropFactory": "0xb0F59Eb4da1dE9cCAEEA9fbF162298E64E9d856b",
+    "disperseConfidential": "0x9695FFdD8223bEF6183A0fB78Bb2CA244CAce285",
+    "confidentialVestingManagerExtension": "0x88721f5Bc0A5553ea04228a0E524eD6cC8ecDb36",
+    "confidentialVestingManager": "0x3ac1028cA9cF516C235671bF93fb2Cff0bb0B30D",
+    "confidentialVestingFactory": "0xC060FB0618F236f1fCDeAAcD4E8F2CF3c731353c"
+  }
+}

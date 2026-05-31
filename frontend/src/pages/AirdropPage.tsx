@@ -222,6 +222,7 @@ export function AirdropPage() {
   const { setFactoryOperator, isPending: settingOperator } = useSetFactoryOperator(token);
 
   const createCampaign = useCreateAndFundConfidentialAirdropAndGetAddress({
+    address: factory,
     encryptor: () => zamaSDK?.relayer,
   });
   const signClaim = useSignClaimAuthorization();

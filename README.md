@@ -210,6 +210,87 @@ flowchart LR
 
 ---
 
+## How each flow works (plain language)
+
+ConfiDrop is a UI on top of **TokenOps** contracts and the **Zama FHE relayer**. Amounts stay encrypted on Sepolia until a recipient decrypts with their wallet.
+
+### Confidential airdrop (admin)
+
+1. **Approve the factory** — On your ERC-7984 token, call `setOperator` so the airdrop factory can pull tokens when you fund a campaign.
+2. **Create & fund** — The factory deploys a **campaign clone** (one contract per airdrop) and locks confidential tokens into it.
+3. **Add recipients** — Paste a CSV of wallet addresses and amounts.
+4. **Issue claims** — For each recipient, the app encrypts their amount (FHE, bound to that wallet) and the admin signs an EIP-712 authorization. Small lists run in the browser; **6+ recipients** can use the contracting server (same admin key, no per-row MetaMask popups).
+5. **Publish & share** — Encrypted handles + signatures go to Supabase (no cleartext amounts). You share one link: `/claim?airdrop=0x…`.
+
+### Confidential airdrop (recipient)
+
+1. Open the campaign link and connect the wallet on the list.
+2. **Reveal** — Decrypt your allocation (Zama relayer + wallet).
+3. **Claim** — Submit `claim()` on the campaign clone with your encrypted input and admin signature.
+4. Tokens land in your wallet as confidential ERC-7984 balance.
+
+### Confidential vesting (admin)
+
+1. **Deploy a vesting manager** — The vesting factory creates a manager clone for your token.
+2. **Approve the manager** as operator on the token (same pattern as airdrop).
+3. **Create a schedule** — One recipient, encrypted allocation, cliff / duration / unlock rules.
+4. **Publish** — Schedule metadata is stored in Supabase so recipients can find it.
+
+Recipients claim unlocked portions over time via the vesting claim UI (reveal → claim), same privacy model as airdrop.
+
+### Confidential disperse (admin)
+
+1. **Register** — Deploy your personal disperse wallet pair on the disperse singleton.
+2. **Approve subwallets** — Let the protocol move tokens from your balance.
+3. **Recipients + preflight** — CSV list, then an on-chain readiness check.
+4. **Disperse** — One transaction sends encrypted amounts to many wallets. **Not** stored in the claim registry (on-chain only).
+
+### Real-world examples this supports
+
+| Use case | Flow in ConfiDrop |
+|----------|-------------------|
+| Community / marketing airdrop | Airdrop wizard + claim link |
+| Team or investor vesting | Vesting wizard + recipient claim |
+| Payroll or reward batch | Disperse wizard |
+| Large recipient lists | Contracting server issuing |
+
+---
+
+## Our Sepolia deployments
+
+ConfiDrop calls **TokenOps audited bytecode** deployed to **our** Sepolia addresses (we are factory admin on these instances; contract authorship remains TokenOps in source). Canonical list: [`contracts/addresses.json`](contracts/addresses.json) and [`frontend/src/lib/contracts.ts`](frontend/src/lib/contracts.ts).
+
+| Contract | Address | What it does |
+|----------|---------|----------------|
+| **Confidential airdrop factory** | `0xb0F59Eb4da1dE9cCAEEA9fbF162298E64E9d856b` | Deploys and funds per-campaign airdrop clones |
+| **Confidential vesting factory** | `0xC060FB0618F236f1fCDeAAcD4E8F2CF3c731353c` | Deploys vesting manager clones |
+| **Disperse confidential singleton** | `0x9695FFdD8223bEF6183A0fB78Bb2CA244CAce285` | Register + bulk confidential transfers |
+| **Example ERC-7984 token (cZAMAMock)** | `0xf2D628d2598aF4eAF94CB76a437Ff86CA78FfbFB` | Default token in the UI token picker |
+
+Per-campaign **airdrop clone** addresses are created at runtime when an admin runs “Create & fund” — they are not fixed in this table.
+
+Verified Solidity reference copies (BlockScout) live under [`contracts/tokenops-sepolia/`](contracts/tokenops-sepolia/) for reviewers. Optional redeploy scripts: [`contracts/README.md`](contracts/README.md).
+
+---
+
+## Bounty checklist (TokenOps SDK)
+
+| Requirement | Status |
+|-------------|--------|
+| TokenOps SDK (`@tokenops/sdk` on npm) | ✅ Airdrop, vesting, disperse React hooks + server `fhe-airdrop` helpers |
+| ERC-7984 confidential tokens | ✅ Sepolia registry + operator approval flows |
+| Confidential airdrop and/or disperse | ✅ Both; vesting included as extra |
+| Sender configures + executes distribution | ✅ Admin wizards |
+| Recipient verifies + decrypts allocation | ✅ Claim page, eligible modal, decrypt page |
+| Amounts + lists confidential onchain | ✅ FHE handles; registry stores ciphertext + signatures only |
+| Smart contract + frontend | ✅ TokenOps contracts on Sepolia + React dApp |
+| Clear documentation | ✅ This README + env examples + `contracts/DEPLOYMENTS.md` |
+| Polished UX | ✅ Wizards, role picker, claim modals, history, hybrid issuing |
+| **3-minute video demo** | ⬜ **You** — not in the repo |
+| **X thread / article** | ⬜ **You** — not in the repo |
+
+---
+
 ## Repository layout
 
 This folder is the **GitHub repo root** for [Confidrop](https://github.com/dordunu1/Confidrop). Netlify **Base directory** stays empty when the remote points here.
@@ -229,22 +310,16 @@ This folder is the **GitHub repo root** for [Confidrop](https://github.com/dordu
 
 ## Smart contracts (for reviewers)
 
-**This submission does not redeploy or fork TokenOps distribution bytecode.** That is intentional and aligned with the bounty:
+On-chain distribution uses **TokenOps audited bytecode** (OpenZeppelin-audited confidential airdrop / vesting / disperse). ConfiDrop does not ship custom distribution Solidity — the app integrates via the SDK against our Sepolia factory and singleton addresses.
 
 | Bounty ask | How ConfiDrop satisfies it |
 |------------|----------------------------|
 | Uses **TokenOps SDK** (`@tokenops/sdk` on npm) | Airdrop, vesting, disperse, and claim flows via SDK React hooks and Zama helpers |
 | Uses **ERC-7984** confidential tokens | Tokens from Sepolia registry (`config/official-sepolia.json`) |
-| **Smart contract + frontend** | On-chain logic is TokenOps’ **audited factory + disperse singleton**; per-campaign clones deploy at runtime |
-| **Ready to use** | Production Sepolia deployments — no unaudited custom Solidity for core distribution |
+| **Smart contract + frontend** | Factories + disperse singleton on Sepolia; per-campaign clones at runtime |
+| **Ready to use** | Live Sepolia addresses in [Our Sepolia deployments](#our-sepolia-deployments) |
 
-**Sepolia (via `contracts/addresses.json`):**
-
-- Confidential airdrop factory: `0xbE6A3B78B36684fFee48De77d47Bc3393F5Acd4c`
-- Confidential vesting factory: `0xA87701CE9A52D43681600583a99c85b50DbE3150`
-- Disperse singleton: `0x710dD9885Cc9986EfD234E7719483147a6d8DBb4`
-
-The `contracts/` folder holds deployment references and ABI exports for judges and tools — not a copy of TokenOps Solidity sources.
+The `contracts/` folder holds addresses, ABI exports, and BlockScout source backups for judges.
 
 Refresh ABI JSON after upgrading `@tokenops/sdk`:
 

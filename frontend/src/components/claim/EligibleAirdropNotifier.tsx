@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { getAddress, isAddress } from 'viem';
 import { useAccount, useChainId } from 'wagmi';
+import { CampaignLinkModal } from '@/components/claim/CampaignLinkModal';
 import { EligibleAirdropModal } from '@/components/claim/EligibleAirdropModal';
 import { NotEligibleAirdropModal } from '@/components/claim/NotEligibleAirdropModal';
 import { SEPOLIA_CHAIN_ID } from '@/lib/chains';
@@ -102,17 +103,20 @@ export function EligibleAirdropNotifier() {
   useEffect(() => {
     setPaused(false);
     setActiveIndex(0);
-    setLinkModal(null);
-  }, [address, campaignAddress, payloadParam]);
+  }, [campaignAddress, payloadParam]);
 
   useEffect(() => {
     if (!canShowEligibilityModals(isConnected, address, role, showRolePicker, chainId)) {
       setLinkModal(null);
       return;
     }
-    if (!campaignAddress) return;
+    if (!campaignAddress) {
+      setLinkModal(null);
+      return;
+    }
 
     let cancelled = false;
+    setLinkModal(null);
 
     void (async () => {
       try {
@@ -125,10 +129,6 @@ export function EligibleAirdropNotifier() {
         if (cancelled) return;
 
         if (claim) {
-          if (isEligibleModalDismissed(address, campaignAddress)) {
-            setLinkModal(null);
-            return;
-          }
           setLinkModal({ kind: 'eligible', claim });
           return;
         }
@@ -217,13 +217,7 @@ export function EligibleAirdropNotifier() {
   };
 
   if (linkModal?.kind === 'eligible' && address) {
-    return (
-      <EligibleAirdropModal
-        claim={linkModal.claim}
-        onClose={handleLinkClose}
-        onSkip={handleLinkClose}
-      />
-    );
+    return <CampaignLinkModal claim={linkModal.claim} onClose={handleLinkClose} />;
   }
 
   if (linkModal?.kind === 'ineligible' && address && campaignAddress) {

@@ -28,6 +28,10 @@ contracting-server/.env.*
 # Contracts tooling (ABIs only in repo — not node_modules)
 contracts/node_modules/
 contracts/cache/
+contracts/artifacts/
+contracts/fhevmTemp/
+contracts/.env
+contracts/scripts/.deploy-tmp-*.json
 
 # Tests
 test/node_modules/

@@ -9,7 +9,7 @@ import {
   useCreateVesting,
 } from '@tokenops/sdk/fhe-vesting/react';
 import { FLOW_PAGE_CLASS } from '@/lib/pageLayout';
-import { CONFIDENTIAL_DECIMALS } from '@/lib/contracts';
+import { CONFIDENTIAL_DECIMALS, TOKENOPS_CONTRACTS } from '@/lib/contracts';
 import { parseTokenAmount } from '@/lib/formatBalance';
 import { humanizeError } from '@/lib/humanizeError';
 import { randomUserSalt } from '@/lib/recipients';
@@ -77,7 +77,9 @@ export function VestingPage() {
   );
   const { setFactoryOperator, isPending: settingOperator } = useSetFactoryOperator(token);
 
-  const createManager = useCreateManagerAndGetAddress();
+  const vestingFactory = TOKENOPS_CONTRACTS.sepolia.confidentialVestingFactory;
+
+  const createManager = useCreateManagerAndGetAddress({ address: vestingFactory });
   const managerHookAddress = managerAddress ?? '0x0000000000000000000000000000000000000000';
 
   const createVesting = useCreateVesting({

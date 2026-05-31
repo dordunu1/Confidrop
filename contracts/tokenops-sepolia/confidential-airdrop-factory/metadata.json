@@ -1,0 +1,18 @@
+{
+  "key": "confidentialAirdropFactory",
+  "slug": "confidential-airdrop-factory",
+  "address": "0xbE6A3B78B36684fFee48De77d47Bc3393F5Acd4c",
+  "name": "ConfidentialAirdropFactory",
+  "isVerified": true,
+  "isFullyVerified": false,
+  "compilerVersion": "v0.8.27+commit.40a35a09",
+  "optimizationEnabled": true,
+  "optimizationRuns": 800,
+  "evmVersion": "cancun",
+  "licenseType": "none",
+  "verifiedAt": "2026-05-31T12:23:45.702918Z",
+  "mainFile": "contracts/factory/ConfidentialAirdropFactory.sol",
+  "explorerUrl": "https://eth-sepolia.blockscout.com/address/0xbE6A3B78B36684fFee48De77d47Bc3393F5Acd4c",
+  "sourceFileCount": 28,
+  "note": "Reference copy from BlockScout — TokenOps audited deployment. ConfiDrop calls these via @tokenops/sdk; we do not redeploy this bytecode."
+}

@@ -27,6 +27,17 @@ Exports: airdrop factory, disperse singleton, vesting factory, and vesting manag
 
 The SDK bundles ABIs in JavaScript; this script re-exports the same definitions to JSON for the `contracts/` folder.
 
+## Verified Solidity backup (BlockScout)
+
+Full verified source trees for the three TokenOps Sepolia deployments are under [tokenops-sepolia/](./tokenops-sepolia/) — pulled from BlockScout for offline review and Remix. **Reference only;** ConfiDrop still calls the live addresses above via the SDK.
+
+```bash
+node contracts/scripts/sync-sources-from-blockscout.mjs
+# or: cd contracts && npm run sync-sources
+```
+
+Each subfolder includes `metadata.json` (address, compiler, explorer link) plus the main contract and its dependency files as verified on-chain.
+
 ## If you need custom Solidity later
 
 Add `contracts/src/` only for **your own** ERC-7984 wrapper or mock token. Keep using TokenOps factory/singleton for airdrop and disperse unless you have a strong reason to fork them.

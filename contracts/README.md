@@ -2,7 +2,9 @@
 
 **Not a custom Solidity deploy repo.** ConfiDrop’s distribution logic lives on Sepolia as **TokenOps’ audited factory and disperse singleton**, called via `@tokenops/sdk` from the frontend.
 
-See [DEPLOYMENTS.md](./DEPLOYMENTS.md) for addresses, bounty FAQ, and why we do not vendor TokenOps `.sol` sources here.
+See [DEPLOYMENTS.md](./DEPLOYMENTS.md) for addresses and bounty FAQ.
+
+Verified **Solidity source backups** (from Sepolia BlockScout) live under [tokenops-sepolia/](./tokenops-sepolia/) — reference only; ConfiDrop does not compile or redeploy them.
 
 The **TokenOps SDK already ships typed ABIs**; the frontend imports `@tokenops/sdk/fhe-airdrop`, `@tokenops/sdk/fhe-disperse`, and `@tokenops/sdk/fhe-vesting` directly. Local JSON under `abi/` is for:
 
@@ -36,7 +38,13 @@ Regenerate ABIs from the installed SDK:
 npm run sync-abis
 ```
 
-(run from this `contracts/` directory, after `npm install` in `frontend/`)
+Refresh verified Solidity from Blockscout (airdrop factory, disperse singleton, vesting factory):
+
+```bash
+npm run sync-sources
+```
+
+(run from this `contracts/` directory, after `npm install` in `frontend/` for ABIs)
 
 ## Operator approval (before funding airdrops)
 

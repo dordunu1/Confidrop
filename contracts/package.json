@@ -3,7 +3,8 @@
   "private": true,
   "description": "Sepolia addresses and ABI exports for audited TokenOps contracts.",
   "scripts": {
-    "sync-abis": "node scripts/sync-abis-from-sdk.mjs"
+    "sync-abis": "node scripts/sync-abis-from-sdk.mjs",
+    "sync-sources": "node scripts/sync-sources-from-blockscout.mjs"
   },
   "engines": {
     "node": ">=22"

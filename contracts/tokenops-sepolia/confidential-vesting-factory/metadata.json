@@ -1,0 +1,18 @@
+{
+  "key": "confidentialVestingFactory",
+  "slug": "confidential-vesting-factory",
+  "address": "0xA87701CE9A52D43681600583a99c85b50DbE3150",
+  "name": "ConfidentialVestingFactory",
+  "isVerified": true,
+  "isFullyVerified": false,
+  "compilerVersion": "v0.8.27+commit.40a35a09",
+  "optimizationEnabled": true,
+  "optimizationRuns": 800,
+  "evmVersion": "cancun",
+  "licenseType": "none",
+  "verifiedAt": "2026-05-31T12:23:50.669779Z",
+  "mainFile": "contracts/factory/ConfidentialVestingFactory.sol",
+  "explorerUrl": "https://eth-sepolia.blockscout.com/address/0xA87701CE9A52D43681600583a99c85b50DbE3150",
+  "sourceFileCount": 37,
+  "note": "Reference copy from BlockScout — TokenOps audited deployment. ConfiDrop calls these via @tokenops/sdk; we do not redeploy this bytecode."
+}

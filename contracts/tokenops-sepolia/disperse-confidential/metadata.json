@@ -1,0 +1,18 @@
+{
+  "key": "disperseConfidential",
+  "slug": "disperse-confidential",
+  "address": "0x710dD9885Cc9986EfD234E7719483147a6d8DBb4",
+  "name": "DisperseConfidential",
+  "isVerified": true,
+  "isFullyVerified": false,
+  "compilerVersion": "v0.8.27+commit.40a35a09",
+  "optimizationEnabled": true,
+  "optimizationRuns": 800,
+  "evmVersion": "cancun",
+  "licenseType": "none",
+  "verifiedAt": "2026-05-15T22:12:17.419445Z",
+  "mainFile": "contracts/DisperseConfidential.sol",
+  "explorerUrl": "https://eth-sepolia.blockscout.com/address/0x710dD9885Cc9986EfD234E7719483147a6d8DBb4",
+  "sourceFileCount": 30,
+  "note": "Reference copy from BlockScout — TokenOps audited deployment. ConfiDrop calls these via @tokenops/sdk; we do not redeploy this bytecode."
+}

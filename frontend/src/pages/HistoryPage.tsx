@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { Address } from 'viem';
 import { useAccount } from 'wagmi';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -290,6 +291,7 @@ export function HistoryPage() {
                                 <th className={HISTORY_TH_CLASS}>Manager</th>
                                 <th className={HISTORY_TH_CLASS}>Recipient</th>
                                 <th className={HISTORY_TH_CLASS}>Vesting ID</th>
+                                <th className={HISTORY_TH_CLASS}>Manage</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -317,6 +319,14 @@ export function HistoryPage() {
                                   </td>
                                   <td className={`${HISTORY_TD_CLASS} font-mono text-xs`}>
                                     {shortenAddress(row.vestingId, 8, 6)}
+                                  </td>
+                                  <td className={`${HISTORY_TD_CLASS} whitespace-nowrap`}>
+                                    <Link
+                                      to={`/vesting?manager=${row.managerAddress}&vesting=${row.vestingId}`}
+                                      className="text-xs font-semibold underline underline-offset-2"
+                                    >
+                                      Manage
+                                    </Link>
                                   </td>
                                 </tr>
                               ))}

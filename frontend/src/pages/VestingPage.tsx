@@ -16,6 +16,13 @@ import { randomUserSalt } from '@/lib/recipients';
 import { shortenAddress } from '@/lib/utils';
 import { buildVestingParams, waitAndParseVestingId } from '@/lib/vestingEvents';
 import {
+  CLIFF_FIELD_HINT,
+  describeCliffScenario,
+  INITIAL_UNLOCK_HINT,
+  RELEASE_INTERVAL_OPTIONS,
+} from '@/lib/vestingScheduleExplain';
+import { AdminActiveVestingsSection } from '@/components/vesting/AdminActiveVestingsSection';
+import {
   isSupabasePublishConfigured,
   publishVestingSchedule,
 } from '@/lib/supabase/vestingRepository';
@@ -64,6 +71,7 @@ export function VestingPage() {
   const [durationDays, setDurationDays] = useState('7');
   const [cliffDays, setCliffDays] = useState('0');
   const [initialUnlockPct, setInitialUnlockPct] = useState('10');
+  const [releaseIntervalSecs, setReleaseIntervalSecs] = useState(0);
   const [balanceGate, setBalanceGate] = useState<BalanceGateSnapshot>({
     revealed: false,
     balance: undefined,
@@ -167,7 +175,7 @@ export function VestingPage() {
           startTimestamp: now + 60,
           durationDays: Number(durationDays || 30),
           cliffDays: Number(cliffDays || 0),
-          releaseIntervalSecs: 86400,
+          releaseIntervalSecs,
           initialUnlockBps: initialBps,
           isRevocable: true,
         }),
@@ -329,14 +337,43 @@ export function VestingPage() {
                     inputMode="numeric"
                     value={cliffDays}
                     onChange={(e) => setCliffDays(e.target.value)}
+                    hint={CLIFF_FIELD_HINT}
                   />
                   <Input
                     label="Initial unlock (%)"
                     inputMode="numeric"
                     value={initialUnlockPct}
                     onChange={(e) => setInitialUnlockPct(e.target.value)}
+                    hint={INITIAL_UNLOCK_HINT}
                   />
+                  <label className="block sm:col-span-2">
+                    <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
+                      Unlock cadence
+                    </span>
+                    <select
+                      className="w-full border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-3 py-2.5 text-sm"
+                      value={releaseIntervalSecs}
+                      onChange={(e) => setReleaseIntervalSecs(Number(e.target.value))}
+                    >
+                      {RELEASE_INTERVAL_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="mt-1.5 block text-xs text-[var(--color-text-tertiary)]">
+                      Use continuous for smooth unlocks during the day. Daily steps only add more
+                      at each midnight (UTC).
+                    </span>
+                  </label>
                 </div>
+                <p className="mt-3 text-sm text-[var(--color-text-secondary)]">
+                  {describeCliffScenario({
+                    durationDays: Number(durationDays || 0),
+                    cliffDays: Number(cliffDays || 0),
+                    initialUnlockPct: Number(initialUnlockPct || 0),
+                  })}
+                </p>
                 <FundBalanceGuide
                   className="mt-4"
                   gate={balanceGate}
@@ -362,6 +399,8 @@ export function VestingPage() {
               </ZamaGate>
             </WizardSection>
           )}
+
+          <AdminActiveVestingsSection refreshKey={vestingId} />
         </SepoliaGate>
       </WalletGate>
     </div>

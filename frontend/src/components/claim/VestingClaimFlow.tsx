@@ -37,7 +37,9 @@ function PhaseBadge({ phase }: { phase: ReturnType<typeof vestingPhase> }) {
       ? 'border-[var(--color-success)] text-[var(--color-success)]'
       : phase === 'pending'
         ? 'border-[var(--color-border-light)] text-[var(--color-text-secondary)]'
-        : 'border-[var(--color-text-tertiary)] text-[var(--color-text-tertiary)]';
+        : phase === 'revoked'
+          ? 'border-[var(--color-error)] text-[var(--color-error)]'
+          : 'border-[var(--color-text-tertiary)] text-[var(--color-text-tertiary)]';
   return (
     <span
       className={`inline-block border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${tone}`}

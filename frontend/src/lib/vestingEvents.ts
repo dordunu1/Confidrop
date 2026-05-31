@@ -21,7 +21,7 @@ export function buildVestingParams(args: {
   startTimestamp: number;
   durationDays: number;
   cliffDays: number;
-  releaseIntervalSecs: number;
+  releaseIntervalSecs?: number;
   initialUnlockBps: number;
   isRevocable: boolean;
 }): VestingParams {
@@ -31,7 +31,7 @@ export function buildVestingParams(args: {
     startTimestamp: args.startTimestamp,
     endTimestamp: end,
     cliffSeconds: args.cliffDays * 86400,
-    releaseIntervalSecs: args.releaseIntervalSecs,
+    releaseIntervalSecs: args.releaseIntervalSecs ?? 0,
     timelockSeconds: 0,
     initialUnlockBps: args.initialUnlockBps,
     cliffAmountBps: 0,

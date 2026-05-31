@@ -15,8 +15,16 @@ import { CONFIDENTIAL_DECIMALS } from '@/lib/tokenDecimals';
 import { formatBalanceDisplay } from '@/lib/formatBalance';
 import { humanizeError } from '@/lib/humanizeError';
 import { shortenAddress } from '@/lib/utils';
+import { formatVestingMemberLabel } from '@/lib/vestingMemberLabel';
 import { iconSlugFromSymbol } from '@/lib/tokenIcons';
-import { vestingPhase, vestingPhaseLabel } from '@/lib/vestingStatus';
+import {
+  formatCliffLabel,
+  formatInitialUnlockLabel,
+  formatVestingDurationDays,
+  vestingPhase,
+  vestingPhaseLabel,
+} from '@/lib/vestingStatus';
+import { releaseIntervalLabel } from '@/lib/vestingScheduleExplain';
 import type { StoredVestingRow } from '@/lib/supabase/vestingRepository';
 import { recordClaimActivity } from '@/lib/supabase/activityRepository';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
@@ -91,12 +99,16 @@ export function VestingClaimFlow({
     ? `${new Date(vestingInfo.startTimestamp * 1000).toLocaleDateString()} → ${new Date(vestingInfo.endTimestamp * 1000).toLocaleDateString()}`
     : undefined;
 
-  const statusLabel = vestingInfo ? vestingPhaseLabel(vestingPhase(vestingInfo)) : undefined;
+  const initialUnlockLabel = vestingInfo
+    ? formatInitialUnlockLabel(vestingInfo.initialUnlockBps)
+    : undefined;
 
-  const claimFeeLabel = feeInfo
-    ? feeInfo.feeType === FeeType.Gas
-      ? `${formatBalanceDisplay(feeInfo.fee, 18)} ETH`
-      : 'Token fee'
+  const cliffLabel = vestingInfo ? formatCliffLabel(vestingInfo) : undefined;
+
+  const durationLabel = vestingInfo ? formatVestingDurationDays(vestingInfo) : undefined;
+
+  const releaseCadenceLabel = vestingInfo
+    ? releaseIntervalLabel(vestingInfo.releaseIntervalSecs)
     : undefined;
 
   const onRevealClaimable = () => {
@@ -254,8 +266,10 @@ export function VestingClaimFlow({
           vestingId={row.vestingId}
           recipient={row.recipient}
           scheduleLabel={scheduleLabel}
-          statusLabel={statusLabel}
-          claimFeeLabel={claimFeeLabel}
+          initialUnlockLabel={initialUnlockLabel}
+          cliffLabel={cliffLabel}
+          durationLabel={durationLabel}
+          releaseCadenceLabel={releaseCadenceLabel}
           walletMatches={walletMatches}
           address={address}
         />
@@ -380,9 +394,10 @@ export function VestingScheduleCard({
       ) : null}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">
-          {row.tokenSymbol ?? 'Vesting schedule'}
+          {row.memberName ? formatVestingMemberLabel(row) : (row.tokenSymbol ?? 'Vesting schedule')}
         </p>
         <p className="mt-1 text-xs text-[var(--color-text-tertiary)]">
+          {row.memberName && row.tokenSymbol ? `${row.tokenSymbol} · ` : ''}
           Manager {shortenAddress(row.managerAddress, 8, 6)}
         </p>
       </div>

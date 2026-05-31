@@ -17,6 +17,7 @@ import {
   vestingPhase,
   vestingPhaseLabel,
 } from '@/lib/vestingStatus';
+import { formatVestingMemberLabel } from '@/lib/vestingMemberLabel';
 import { Button } from '@/components/ui/Button';
 import { DetailCardsPanel } from '@/components/ui/DetailCardsPanel';
 import { TokenAvatar } from '@/components/tokens/TokenAvatar';
@@ -166,6 +167,15 @@ export function VestingManagePanel({ row, variant = 'inline', onClose }: Props) 
 
       <DetailCardsPanel
         items={[
+          ...(row.memberName || row.memberRole
+            ? [
+                {
+                  id: 'member',
+                  label: 'Team member',
+                  value: formatVestingMemberLabel(row),
+                },
+              ]
+            : []),
           { id: 'recipient', label: 'Recipient', value: shortenAddress(info.recipient), mono: true },
           { id: 'manager', label: 'Manager', value: shortenAddress(manager), mono: true },
           { id: 'vesting', label: 'Vesting ID', value: shortenAddress(vestingId, 10, 8), mono: true },

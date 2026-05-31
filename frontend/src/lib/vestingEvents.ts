@@ -6,14 +6,19 @@ import type { PublicClient, TransactionReceipt } from 'viem';
 import { parseEventLogs } from 'viem';
 
 export function parseVestingIdFromReceipt(receipt: TransactionReceipt): `0x${string}` {
+  const ids = parseAllVestingIdsFromReceipt(receipt);
+  if (!ids[0]) throw new Error('VestingCreated event not found in receipt');
+  return ids[0];
+}
+
+export function parseAllVestingIdsFromReceipt(receipt: TransactionReceipt): `0x${string}`[] {
   const events = parseEventLogs({
     abi: confidentialVestingManagerAbi,
     eventName: 'VestingCreated',
     logs: receipt.logs,
   });
-  const first = events[0];
-  if (!first) throw new Error('VestingCreated event not found in receipt');
-  return first.args.vestingId as `0x${string}`;
+  if (!events.length) throw new Error('VestingCreated event not found in receipt');
+  return events.map((e) => e.args.vestingId as `0x${string}`);
 }
 
 export function buildVestingParams(args: {
@@ -46,4 +51,13 @@ export async function waitAndParseVestingId(
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   const vestingId = parseVestingIdFromReceipt(receipt);
   return { receipt, vestingId };
+}
+
+export async function waitAndParseAllVestingIds(
+  publicClient: PublicClient,
+  hash: `0x${string}`,
+): Promise<{ receipt: TransactionReceipt; vestingIds: `0x${string}`[] }> {
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  const vestingIds = parseAllVestingIdsFromReceipt(receipt);
+  return { receipt, vestingIds };
 }

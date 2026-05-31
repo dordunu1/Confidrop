@@ -16,6 +16,13 @@ export type AdminVestingSchedule = {
   tokenSymbol?: string;
   chainId: number;
   createdAt: string;
+  batchId?: string;
+  memberName?: string;
+  memberRole?: string;
+  startTimestamp?: number;
+  endTimestamp?: number;
+  cliffSeconds?: number;
+  releaseIntervalSecs?: number;
 };
 
 type RpcAdminCampaign = {
@@ -33,6 +40,13 @@ type RpcAdminVesting = {
   tokenSymbol?: string;
   chainId?: number;
   createdAt?: string;
+  batchId?: string;
+  memberName?: string;
+  memberRole?: string;
+  startTimestamp?: number;
+  endTimestamp?: number;
+  cliffSeconds?: number;
+  releaseIntervalSecs?: number;
 };
 
 export async function listAdminAirdropCampaigns(
@@ -91,6 +105,13 @@ export async function listAdminVestingSchedules(
         createdAt: row.createdAt ?? new Date().toISOString(),
       };
       if (row.tokenSymbol) item.tokenSymbol = row.tokenSymbol;
+      if (row.batchId) item.batchId = row.batchId;
+      if (row.memberName) item.memberName = row.memberName;
+      if (row.memberRole) item.memberRole = row.memberRole;
+      if (row.startTimestamp != null) item.startTimestamp = row.startTimestamp;
+      if (row.endTimestamp != null) item.endTimestamp = row.endTimestamp;
+      if (row.cliffSeconds != null) item.cliffSeconds = row.cliffSeconds;
+      if (row.releaseIntervalSecs != null) item.releaseIntervalSecs = row.releaseIntervalSecs;
       rows.push(item);
     } catch {
       // skip invalid row

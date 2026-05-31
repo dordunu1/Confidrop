@@ -57,8 +57,10 @@ export function VestingAllocationSummary({
   vestingId,
   recipient,
   scheduleLabel,
-  statusLabel,
-  claimFeeLabel,
+  initialUnlockLabel,
+  cliffLabel,
+  durationLabel,
+  releaseCadenceLabel,
   walletMatches,
   address,
 }: {
@@ -66,8 +68,10 @@ export function VestingAllocationSummary({
   vestingId: `0x${string}`;
   recipient: Address;
   scheduleLabel?: string;
-  statusLabel?: string;
-  claimFeeLabel?: string;
+  initialUnlockLabel?: string;
+  cliffLabel?: string;
+  durationLabel?: string;
+  releaseCadenceLabel?: string;
   walletMatches: boolean;
   address?: Address;
 }) {
@@ -78,19 +82,22 @@ export function VestingAllocationSummary({
         <CompactCell label="Vesting ID">{shortenAddress(vestingId, 10, 8)}</CompactCell>
         <CompactCell label="Recipient">{shortenAddress(recipient, 8, 6)}</CompactCell>
         {scheduleLabel ? <CompactCell label="Schedule">{scheduleLabel}</CompactCell> : null}
-        {statusLabel ? <CompactCell label="Status">{statusLabel}</CompactCell> : null}
-        {claimFeeLabel ? <CompactCell label="Claim fee">{claimFeeLabel}</CompactCell> : null}
+        {initialUnlockLabel ? (
+          <CompactCell label="Initial unlock">{initialUnlockLabel}</CompactCell>
+        ) : null}
+        {cliffLabel ? <CompactCell label="Cliff">{cliffLabel}</CompactCell> : null}
+        {durationLabel ? <CompactCell label="Duration">{durationLabel}</CompactCell> : null}
+        {releaseCadenceLabel ? (
+          <CompactCell label="Unlock cadence">{releaseCadenceLabel}</CompactCell>
+        ) : null}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[var(--color-border-light)] pt-3 sm:grid-cols-2">
+      <div className="mt-3 border-t border-[var(--color-border-light)] pt-3">
         <CheckCell
           label="Recipient wallet"
           value={walletMatches ? 'Matches' : 'Wrong wallet'}
           pass={walletMatches}
         />
-        {statusLabel ? (
-          <CheckCell label="Schedule" value={statusLabel} pass={statusLabel !== 'Ended'} />
-        ) : null}
       </div>
 
       {!walletMatches && address ? (

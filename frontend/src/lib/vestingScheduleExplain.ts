@@ -12,6 +12,25 @@ export const RELEASE_INTERVAL_OPTIONS = [
   { value: 86400, label: 'Daily steps' },
 ] as const;
 
+/** Parse cadence from CSV cell or preset label. Returns null if invalid. */
+export function parseReleaseInterval(raw: string | undefined): number | null {
+  if (raw == null || raw.trim() === '') return null;
+  const lower = raw.trim().toLowerCase();
+  if (lower === 'continuous' || lower === 'smooth' || lower === '0') return 0;
+  if (lower === 'hourly' || lower === 'hour') return 3600;
+  if (lower === 'daily' || lower === 'day') return 86400;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.floor(n);
+}
+
+export function releaseIntervalLabel(secs: number): string {
+  const opt = RELEASE_INTERVAL_OPTIONS.find((o) => o.value === secs);
+  if (opt) return opt.label;
+  if (secs === 0) return 'Continuous';
+  return `${secs}s steps`;
+}
+
 export function describeCliffScenario(args: {
   durationDays: number;
   cliffDays: number;

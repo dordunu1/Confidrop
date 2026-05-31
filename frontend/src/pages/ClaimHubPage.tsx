@@ -27,11 +27,14 @@ function ClaimTypeCard({
   return (
     <button
       type="button"
+      role="tab"
+      aria-selected={active}
       onClick={onClick}
       className={cn(
-        'landing-feature-card w-full text-left transition-colors',
-        active &&
-          'ring-2 ring-[var(--color-primary)] ring-offset-2 bg-[var(--color-bg-white)] border-[var(--color-primary)]',
+        'landing-feature-card w-full text-left transition-all duration-200',
+        active
+          ? 'claim-tab-card--active'
+          : 'border-[var(--color-border-light)] opacity-75 hover:opacity-100 hover:!border-[var(--color-primary)]/35',
       )}
     >
       <HugeiconsIcon icon={Icon} size={32} className="text-[var(--color-primary)]" />
@@ -84,7 +87,7 @@ export function ClaimHubPage() {
         </p>
       </section>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2" role="tablist" aria-label="Claim type">
         <ClaimTypeCard
           active={tab === 'airdrop'}
           icon={GiftIcon}

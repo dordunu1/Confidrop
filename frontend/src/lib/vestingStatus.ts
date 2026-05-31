@@ -37,3 +37,28 @@ export function formatScheduleDate(ts: number): string {
     timeStyle: 'short',
   });
 }
+
+export function formatInitialUnlockLabel(initialUnlockBps: number): string {
+  if (initialUnlockBps <= 0) return 'None at start';
+  const pct = initialUnlockBps / 100;
+  const rounded = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2);
+  return `${rounded}% claimable at start`;
+}
+
+export function formatCliffLabel(info: {
+  startTimestamp: number;
+  cliffReleaseTimestamp: number;
+}): string {
+  const cliffSecs = Math.max(0, info.cliffReleaseTimestamp - info.startTimestamp);
+  if (cliffSecs <= 0) return 'No cliff';
+  const days = Math.max(1, Math.round(cliffSecs / 86400));
+  return `${days}-day cliff · unlocks ${formatScheduleDate(info.cliffReleaseTimestamp)}`;
+}
+
+export function formatVestingDurationDays(info: {
+  startTimestamp: number;
+  endTimestamp: number;
+}): string {
+  const days = Math.max(1, Math.round((info.endTimestamp - info.startTimestamp) / 86400));
+  return `${days} days total`;
+}

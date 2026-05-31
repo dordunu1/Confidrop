@@ -22,7 +22,10 @@ export function VestingManageModal({ row, onClose }: Props) {
       <div className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto border border-[var(--color-border-light)] bg-[var(--color-bg-white)] shadow-xl">
         <button
           type="button"
-          onClick={onClose}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
           className="absolute right-4 top-4 z-10 border border-[var(--color-border-light)] bg-[var(--color-bg-white)] p-2"
           aria-label="Close"
         >

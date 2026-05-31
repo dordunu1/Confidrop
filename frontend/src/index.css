@@ -125,6 +125,21 @@ html[data-theme='dark'] .landing-feature-card {
     0 8px 24px rgb(0 0 0 / 0.35);
 }
 
+.claim-tab-card--active {
+  border: 2px solid var(--color-primary) !important;
+  background: #fffae6;
+  box-shadow:
+    0 0 0 1px var(--color-primary),
+    0 8px 24px rgb(255 210 8 / 0.18);
+}
+
+html[data-theme='dark'] .claim-tab-card--active {
+  background: #8756001f;
+  box-shadow:
+    0 0 0 1px var(--color-primary),
+    0 8px 24px rgb(255 210 8 / 0.12);
+}
+
 @keyframes confetti-fall {
   0% {
     transform: translate3d(0, -12vh, 0) rotate(0deg);

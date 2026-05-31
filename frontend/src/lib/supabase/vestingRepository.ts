@@ -8,6 +8,8 @@ export type StoredVestingRow = {
   vestingId: `0x${string}`;
   recipient: Address;
   tokenSymbol?: string;
+  memberName?: string;
+  memberRole?: string;
 };
 
 type RpcVestingJson = {
@@ -15,6 +17,8 @@ type RpcVestingJson = {
   vestingId?: string;
   recipient?: string;
   tokenSymbol?: string;
+  memberName?: string;
+  memberRole?: string;
 };
 
 function rowFromRpc(data: RpcVestingJson): StoredVestingRow | null {
@@ -24,12 +28,15 @@ function rowFromRpc(data: RpcVestingJson): StoredVestingRow | null {
   if (!manager || !vestingId || !recipient) return null;
   if (!vestingId.startsWith('0x')) return null;
   try {
-    return {
+    const row: StoredVestingRow = {
       managerAddress: getAddress(manager),
       vestingId: vestingId as `0x${string}`,
       recipient: getAddress(recipient),
-      tokenSymbol: data.tokenSymbol,
     };
+    if (data.tokenSymbol) row.tokenSymbol = data.tokenSymbol;
+    if (data.memberName?.trim()) row.memberName = data.memberName.trim();
+    if (data.memberRole?.trim()) row.memberRole = data.memberRole.trim();
+    return row;
   } catch {
     return null;
   }
@@ -52,6 +59,9 @@ export async function listVestingsForRecipientFromDb(
     .filter((row): row is StoredVestingRow => row != null);
 }
 
+/** Dedicated RPC name — avoids PostgreSQL overload conflicts on shared Supabase projects. */
+const PUBLISH_VESTING_RPC = 'confidrop_publish_vesting_schedule';
+
 export async function publishVestingSchedule(params: {
   managerAddress: Address;
   vestingId: `0x${string}`;
@@ -59,6 +69,13 @@ export async function publishVestingSchedule(params: {
   chainId?: number;
   tokenSymbol?: string;
   adminAddress?: Address;
+  batchId?: string;
+  memberName?: string;
+  memberRole?: string;
+  startTimestamp?: number;
+  endTimestamp?: number;
+  cliffSeconds?: number;
+  releaseIntervalSecs?: number;
 }): Promise<void> {
   const supabase = getSupabaseClient();
   const publishKey = getSupabasePublishKey();
@@ -66,7 +83,7 @@ export async function publishVestingSchedule(params: {
     throw new Error('Vesting registry publish is not configured.');
   }
 
-  const { error } = await supabase.rpc('publish_vesting_schedule', {
+  const { error } = await supabase.rpc(PUBLISH_VESTING_RPC, {
     p_publish_key: publishKey,
     p_manager_address: params.managerAddress,
     p_vesting_id: params.vestingId,
@@ -74,9 +91,26 @@ export async function publishVestingSchedule(params: {
     p_chain_id: params.chainId ?? SEPOLIA_CHAIN_ID,
     p_token_symbol: params.tokenSymbol ?? null,
     p_admin_address: params.adminAddress ?? null,
+    p_batch_id: params.batchId ?? null,
+    p_member_name: params.memberName ?? null,
+    p_member_role: params.memberRole ?? null,
+    p_start_timestamp: params.startTimestamp ?? null,
+    p_end_timestamp: params.endTimestamp ?? null,
+    p_cliff_seconds: params.cliffSeconds ?? null,
+    p_release_interval_secs: params.releaseIntervalSecs ?? null,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (
+      error.code === 'PGRST202' ||
+      (error.message ?? '').toLowerCase().includes('confidrop_publish_vesting_schedule')
+    ) {
+      throw new Error(
+        'Supabase migration missing: run supabase/migrations/20250531140000_confidrop_publish_vesting_rpc.sql in the SQL editor.',
+      );
+    }
+    throw new Error(error.message);
+  }
 }
 
 export { isSupabaseConfigured, isSupabasePublishConfigured } from './config';

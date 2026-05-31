@@ -6,19 +6,34 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { RefreshIcon, TimeScheduleIcon } from '@hugeicons/core-free-icons';
 import { listAdminVestingSchedules, type AdminVestingSchedule } from '@/lib/supabase/adminRepository';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
+import {
+  findAdminVestingBatch,
+  findAdminVestingRow,
+  groupAdminVestingSchedules,
+  type AdminVestingListEntry,
+} from '@/lib/vestingAdminGroups';
 import { formatActivityDate } from '@/lib/activityFormat';
 import { shortenAddress } from '@/lib/utils';
+import { formatVestingMemberLabel } from '@/lib/vestingMemberLabel';
 import { VestingManageModal } from '@/components/vesting/VestingManageModal';
+import { VestingBatchManageModal } from '@/components/vesting/VestingBatchManageModal';
 import { TokenAvatar } from '@/components/tokens/TokenAvatar';
 import { iconSlugFromSymbol } from '@/lib/tokenIcons';
 import { ClaimLookupSkeleton } from '@/components/ui/Skeleton';
 
-function parseManageSelection(
-  manager: string | null,
-  vesting: string | null,
-): { manager: Address; vestingId: `0x${string}` } | null {
-  if (!manager?.startsWith('0x') || !vesting?.startsWith('0x')) return null;
-  return { manager: manager as Address, vestingId: vesting as `0x${string}` };
+function parseManageSelection(searchParams: URLSearchParams): {
+  batchId: string | null;
+  manager: Address | null;
+  vestingId: `0x${string}` | null;
+} {
+  const batch = searchParams.get('batch');
+  const manager = searchParams.get('manager');
+  const vesting = searchParams.get('vesting');
+  return {
+    batchId: batch,
+    manager: manager?.startsWith('0x') ? (manager as Address) : null,
+    vestingId: vesting?.startsWith('0x') ? (vesting as `0x${string}`) : null,
+  };
 }
 
 function stubRowFromParams(
@@ -35,7 +50,6 @@ function stubRowFromParams(
 }
 
 type Props = {
-  /** Bumps list refresh when a new schedule is created in the wizard. */
   refreshKey?: string | null;
 };
 
@@ -44,12 +58,22 @@ export function AdminActiveVestingsSection({ refreshKey }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [rows, setRows] = useState<AdminVestingSchedule[]>([]);
   const [loading, setLoading] = useState(false);
-  const [manageRow, setManageRow] = useState<AdminVestingSchedule | null>(null);
 
-  const manageParam = parseManageSelection(
-    searchParams.get('manager'),
-    searchParams.get('vesting'),
-  );
+  const manageParam = parseManageSelection(searchParams);
+  const listEntries = useMemo(() => groupAdminVestingSchedules(rows), [rows]);
+
+  const activeBatch = useMemo(() => {
+    if (!manageParam.batchId) return null;
+    return findAdminVestingBatch(listEntries, manageParam.batchId);
+  }, [manageParam.batchId, listEntries]);
+
+  const activeRow = useMemo(() => {
+    if (activeBatch || !manageParam.manager || !manageParam.vestingId) return null;
+    return (
+      findAdminVestingRow(rows, manageParam.manager, manageParam.vestingId) ??
+      stubRowFromParams(manageParam.manager, manageParam.vestingId)
+    );
+  }, [activeBatch, manageParam.manager, manageParam.vestingId, rows]);
 
   const load = useCallback(async () => {
     if (!address || !isSupabaseConfigured()) {
@@ -71,40 +95,41 @@ export function AdminActiveVestingsSection({ refreshKey }: Props) {
     void load();
   }, [load, refreshKey]);
 
-  const rowFromParams = useMemo(() => {
-    if (!manageParam) return null;
-    return (
-      rows.find(
-        (r) =>
-          r.managerAddress.toLowerCase() === manageParam.manager.toLowerCase() &&
-          r.vestingId.toLowerCase() === manageParam.vestingId.toLowerCase(),
-      ) ?? stubRowFromParams(manageParam.manager, manageParam.vestingId)
-    );
-  }, [manageParam, rows]);
-
-  useEffect(() => {
-    if (rowFromParams) setManageRow(rowFromParams);
-  }, [rowFromParams]);
-
-  const openManage = (row: AdminVestingSchedule) => {
-    setManageRow(row);
+  const openManageSingle = (row: AdminVestingSchedule) => {
     const params = new URLSearchParams(searchParams);
+    params.delete('batch');
     params.set('manager', row.managerAddress);
     params.set('vesting', row.vestingId);
     setSearchParams(params, { replace: true });
   };
 
-  const closeManage = () => {
-    setManageRow(null);
+  const openManageBatch = (entry: Extract<AdminVestingListEntry, { kind: 'batch' }>) => {
     const params = new URLSearchParams(searchParams);
     params.delete('manager');
     params.delete('vesting');
+    params.set('batch', entry.batchId);
+    setSearchParams(params, { replace: true });
+  };
+
+  const closeManage = () => {
+    const params = new URLSearchParams(searchParams);
+    params.delete('manager');
+    params.delete('vesting');
+    params.delete('batch');
     setSearchParams(params, { replace: true });
   };
 
   return (
     <>
-      {manageRow ? <VestingManageModal row={manageRow} onClose={closeManage} /> : null}
+      {activeRow ? <VestingManageModal row={activeRow} onClose={closeManage} /> : null}
+      {activeBatch ? (
+        <VestingBatchManageModal
+          rows={activeBatch.rows}
+          batchId={activeBatch.batchId}
+          initialVestingId={manageParam.vestingId ?? undefined}
+          onClose={closeManage}
+        />
+      ) : null}
 
       <section className="mt-10 border-t border-[var(--color-border-light)] pt-10">
         <div className="overflow-hidden border border-[var(--color-border-light)] bg-[var(--color-bg-white)] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_24px_rgb(0_0_0/0.06)]">
@@ -119,8 +144,8 @@ export function AdminActiveVestingsSection({ refreshKey }: Props) {
                 <div className="min-w-0">
                   <h2 className="text-xl font-semibold sm:text-2xl">Your vesting schedules</h2>
                   <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                    Schedules you created and indexed for recipients. Open one to revoke, pause the
-                    manager, or review dates.
+                    Schedules you created and indexed for recipients. Batch runs appear as one row —
+                    open to manage each recipient inside the batch.
                   </p>
                 </div>
               </div>
@@ -151,53 +176,121 @@ export function AdminActiveVestingsSection({ refreshKey }: Props) {
             <div className="px-4 py-4">
               <ClaimLookupSkeleton />
             </div>
-          ) : !loading && rows.length === 0 ? (
+          ) : !loading && listEntries.length === 0 ? (
             <p className="px-6 py-5 text-sm text-[var(--color-text-secondary)] sm:px-8">
               No vesting schedules indexed yet. Finish the wizard above — each published schedule
               appears here.
             </p>
           ) : (
             <ul className="divide-y divide-[var(--color-border-light)]">
-              {rows.map((row) => (
-                <li key={`${row.managerAddress}-${row.vestingId}`}>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--color-surface)] sm:px-6"
-                    onClick={() => openManage(row)}
-                  >
-                    {row.tokenSymbol ? (
-                      <TokenAvatar
-                        label={row.tokenSymbol}
-                        shielded
-                        iconSlug={iconSlugFromSymbol(row.tokenSymbol)}
-                        size="sm"
-                      />
-                    ) : (
-                      <HugeiconsIcon
-                        icon={TimeScheduleIcon}
-                        size={24}
-                        className="shrink-0 text-[var(--color-primary)]"
-                      />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">
-                        {row.tokenSymbol ?? 'Vesting'} → {shortenAddress(row.recipient, 6, 4)}
-                      </p>
-                      <p className="mt-0.5 text-xs text-[var(--color-text-tertiary)]">
-                        Created {formatActivityDate(row.createdAt)} · Manager{' '}
-                        {shortenAddress(row.managerAddress, 6, 4)}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-[var(--color-primary)]">
-                      Manage
-                    </span>
-                  </button>
-                </li>
-              ))}
+              {listEntries.map((entry) =>
+                entry.kind === 'batch' ? (
+                  <BatchListRow
+                    key={entry.batchId}
+                    entry={entry}
+                    onManage={() => openManageBatch(entry)}
+                  />
+                ) : (
+                  <SingleListRow
+                    key={`${entry.row.managerAddress}-${entry.row.vestingId}`}
+                    row={entry.row}
+                    onManage={() => openManageSingle(entry.row)}
+                  />
+                ),
+              )}
             </ul>
           )}
         </div>
       </section>
     </>
+  );
+}
+
+function SingleListRow({
+  row,
+  onManage,
+}: {
+  row: AdminVestingSchedule;
+  onManage: () => void;
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--color-surface)] sm:px-6"
+        onClick={onManage}
+      >
+        <TokenOrIcon symbol={row.tokenSymbol} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">
+            {row.tokenSymbol ?? 'Vesting'} → {formatVestingMemberLabel(row)}
+          </p>
+          <p className="mt-0.5 text-xs text-[var(--color-text-tertiary)]">
+            {row.memberName ? `${shortenAddress(row.recipient, 6, 4)} · ` : ''}
+            Created {formatActivityDate(row.createdAt)} · Manager{' '}
+            {shortenAddress(row.managerAddress, 6, 4)}
+          </p>
+        </div>
+        <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-[var(--color-primary)]">
+          Manage
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function BatchListRow({
+  entry,
+  onManage,
+}: {
+  entry: Extract<AdminVestingListEntry, { kind: 'batch' }>;
+  onManage: () => void;
+}) {
+  const tokenSymbol = entry.rows.find((r) => r.tokenSymbol)?.tokenSymbol;
+  const manager = entry.rows[0]?.managerAddress;
+  const namedCount = entry.rows.filter((r) => r.memberName?.trim()).length;
+  const batchLabel =
+    namedCount > 0
+      ? `${namedCount} named team member${namedCount === 1 ? '' : 's'}`
+      : `${entry.rows.length} recipients`;
+
+  return (
+    <li>
+      <button
+        type="button"
+        className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--color-surface)] sm:px-6"
+        onClick={onManage}
+      >
+        <TokenOrIcon symbol={tokenSymbol} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">
+            {tokenSymbol ?? 'Vesting'} batch · {batchLabel}
+          </p>
+          <p className="mt-0.5 text-xs text-[var(--color-text-tertiary)]">
+            Created {formatActivityDate(entry.sortAt)}
+            {manager ? ` · Manager ${shortenAddress(manager, 6, 4)}` : ''}
+          </p>
+        </div>
+        <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-[var(--color-primary)]">
+          Manage batch
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function TokenOrIcon({ symbol }: { symbol?: string }) {
+  if (symbol) {
+    return (
+      <TokenAvatar
+        label={symbol}
+        shielded
+        iconSlug={iconSlugFromSymbol(symbol)}
+        size="sm"
+      />
+    );
+  }
+  return (
+    <HugeiconsIcon icon={TimeScheduleIcon} size={24} className="shrink-0 text-[var(--color-primary)]" />
   );
 }

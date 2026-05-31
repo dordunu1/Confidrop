@@ -286,8 +286,6 @@ Verified Solidity reference copies (BlockScout) live under [`contracts/tokenops-
 | Smart contract + frontend | ✅ TokenOps contracts on Sepolia + React dApp |
 | Clear documentation | ✅ This README + env examples + `contracts/DEPLOYMENTS.md` |
 | Polished UX | ✅ Wizards, role picker, claim modals, history, hybrid issuing |
-| **3-minute video demo** | ⬜ **You** — not in the repo |
-| **X thread / article** | ⬜ **You** — not in the repo |
 
 ---
 

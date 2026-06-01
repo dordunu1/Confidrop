@@ -159,3 +159,122 @@ html[data-theme='dark'] .claim-tab-card--active {
   animation-timing-function: ease-in;
   animation-fill-mode: forwards;
 }
+
+/* Wallet gate — shield watermark + flat connect (ConfiDrop) */
+.wallet-gate-panel {
+  position: relative;
+  display: flex;
+  min-height: min(320px, 50vh);
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+  background-color: var(--color-bg-white);
+  background-image: radial-gradient(
+    circle at 50% 42%,
+    #f4f4f4 0%,
+    #ececec 55%,
+    #e5e5e5 100%
+  );
+}
+
+html[data-theme='dark'] .wallet-gate-panel {
+  background-color: var(--color-bg-white);
+  background-image: radial-gradient(
+    circle at 50% 42%,
+    #1f1f1f 0%,
+    #141414 55%,
+    #0d0d0d 100%
+  );
+}
+
+.wallet-gate-shield {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: min(26rem, 78%);
+  width: auto;
+  max-width: min(32rem, 94%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+  object-fit: contain;
+  opacity: 0.13;
+}
+
+html[data-theme='dark'] .wallet-gate-shield {
+  opacity: 0.09;
+  filter: brightness(1.35);
+}
+
+.wallet-gate-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.wallet-gate-message {
+  margin: 0;
+  max-width: 22rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+/* Flat RainbowKit + ConfiDrop connect control */
+.confidrop-rainbow-connect-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 0;
+  background: var(--color-bg-white);
+  padding: 0.7rem 1.35rem;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  line-height: 1.2;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.confidrop-rainbow-connect-btn:hover {
+  border-color: var(--color-text-primary);
+}
+
+.confidrop-rainbow-connect-btn--connected {
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-size: 0.8125rem;
+}
+
+.confidrop-rainbow-connect-btn--placeholder {
+  min-width: 8rem;
+  min-height: 2.5rem;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.confidrop-header-wallet [data-testid='rk-connect-button'],
+.confidrop-header-wallet [data-testid='rk-account-button'] {
+  border-radius: 0 !important;
+}
+
+[data-rk] {
+  --rk-border-radius: 0px;
+  --rk-radii-actionButton: 0px;
+  --rk-radii-connectButton: 0px;
+  --rk-radii-menuButton: 0px;
+  --rk-radii-modal: 0px;
+  --rk-radii-modalMobile: 0px;
+}

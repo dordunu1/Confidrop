@@ -1,19 +1,32 @@
 import type { ReactNode } from 'react';
-import { ConnectButton } from '@rainbow-me/rainbowkit';
 import { useAccount } from 'wagmi';
-import { Card } from '@/components/ui/Card';
+import { ConfidropConnectButton } from '@/components/ConfidropConnectButton';
+
+const SHIELD_ICON = '/icons/shield.png';
 
 export function WalletGate({ children }: { children: ReactNode }) {
   const { isConnected } = useAccount();
+
   if (!isConnected) {
     return (
-      <Card className="mt-8 flex flex-col items-center gap-4 text-center">
-        <p className="text-sm text-[var(--color-text-secondary)]">
-          Connect your wallet to continue.
-        </p>
-        <ConnectButton />
-      </Card>
+      <section className="wallet-gate-panel mt-8" aria-label="Connect wallet">
+        <img
+          src={SHIELD_ICON}
+          alt=""
+          className="wallet-gate-shield"
+          width={480}
+          height={480}
+          decoding="async"
+        />
+        <div className="wallet-gate-content">
+          <p className="wallet-gate-message">
+            Connect your wallet to start using ConfiDrop.
+          </p>
+          <ConfidropConnectButton connectLabel="Connect wallet" />
+        </div>
+      </section>
     );
   }
+
   return <>{children}</>;
 }

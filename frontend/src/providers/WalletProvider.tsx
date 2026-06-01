@@ -22,7 +22,7 @@ const config = getDefaultConfig({
 const rainbowAccent = {
   accentColor: '#FFD208',
   accentColorForeground: '#000000',
-  borderRadius: 'large' as const,
+  borderRadius: 'none' as const,
 };
 
 function RainbowKitThemed({ children }: { children: React.ReactNode }) {

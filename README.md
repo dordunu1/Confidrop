@@ -304,12 +304,6 @@ This folder is the **GitHub repo root** for [Confidrop](https://github.com/dordu
 └── README.md
 ```
 
----
-
-## Smart contracts (for reviewers)
-
-On-chain distribution uses **TokenOps audited bytecode** (OpenZeppelin-audited confidential airdrop / vesting / disperse). ConfiDrop does not ship custom distribution Solidity — the app integrates via the SDK against our Sepolia factory and singleton addresses.
-
 | Bounty ask | How ConfiDrop satisfies it |
 |------------|----------------------------|
 | Uses **TokenOps SDK** (`@tokenops/sdk` on npm) | Airdrop, vesting, disperse, and claim flows via SDK React hooks and Zama helpers |

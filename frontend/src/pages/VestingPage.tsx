@@ -15,7 +15,7 @@ import { CONFIDENTIAL_DECIMALS, TOKENOPS_CONTRACTS } from '@/lib/contracts';
 import { parseTokenAmount, formatBalanceDisplay } from '@/lib/formatBalance';
 import { humanizeError } from '@/lib/humanizeError';
 import { randomUserSalt, totalRecipientAmount } from '@/lib/recipients';
-import { shortenAddress } from '@/lib/utils';
+import { shortenAddress, cn } from '@/lib/utils';
 import { buildVestingParams, waitAndParseAllVestingIds, waitAndParseVestingId } from '@/lib/vestingEvents';
 import {
   buildBatchCreateItems,
@@ -87,24 +87,18 @@ function ModeToggle({
   mode: ScheduleMode;
   onChange: (mode: ScheduleMode) => void;
 }) {
-  const base =
-    'border px-4 py-2.5 text-sm font-medium transition-colors';
-  const active = 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white';
-  const idle =
-    'border-[var(--color-border-light)] bg-[var(--color-bg-white)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)]';
-
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="confidrop-segment-group">
       <button
         type="button"
-        className={`${base} ${mode === 'single' ? active : idle}`}
+        className={cn('confidrop-segment', mode === 'single' && 'confidrop-segment--active')}
         onClick={() => onChange('single')}
       >
         Single recipient
       </button>
       <button
         type="button"
-        className={`${base} ${mode === 'batch' ? active : idle}`}
+        className={cn('confidrop-segment', mode === 'batch' && 'confidrop-segment--active')}
         onClick={() => onChange('batch')}
       >
         Batch vesting
@@ -563,7 +557,7 @@ export function VestingPage() {
                 />
 
                 {scheduleDone && scheduleResult?.mode === 'single' ? (
-                  <div className="mb-6 mt-6 border border-[var(--color-border-light)] bg-[var(--color-surface)] p-4">
+                  <div className="confidrop-panel mb-6 mt-6 p-4">
                     <p className="text-sm font-semibold">Schedule created</p>
                     <p className="mt-2 break-all font-mono text-xs text-[var(--color-text-tertiary)]">
                       {scheduleResult.vestingId}
@@ -580,7 +574,7 @@ export function VestingPage() {
                 ) : null}
 
                 {scheduleDone && scheduleResult?.mode === 'batch' ? (
-                  <div className="mb-6 mt-6 border border-[var(--color-border-light)] bg-[var(--color-surface)] p-4">
+                  <div className="confidrop-panel mb-6 mt-6 p-4">
                     <p className="text-sm font-semibold">
                       {scheduleResult.count} batch schedule{scheduleResult.count === 1 ? '' : 's'}{' '}
                       created
@@ -626,7 +620,7 @@ export function VestingPage() {
 
                 {!scheduleDone && scheduleMode === 'batch' ? (
                   <div className="mt-6 space-y-4">
-                    <label className="flex cursor-pointer items-start gap-3 border border-[var(--color-border-light)] bg-[var(--color-surface)] p-4">
+                    <label className="confidrop-interactive-row p-4">
                       <input
                         type="checkbox"
                         className="mt-1"
@@ -722,7 +716,7 @@ export function VestingPage() {
                         showDescription
                       />
                     ) : !perRowSchedule ? (
-                      <div className="mt-6 border border-[var(--color-border-light)] bg-[var(--color-surface)] p-4">
+                      <div className="confidrop-panel mt-6 p-4">
                         <p className="text-sm font-semibold">Shared schedule</p>
                         <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
                           Adjusting these updates every loaded recipient. Use the selector above

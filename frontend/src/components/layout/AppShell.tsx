@@ -94,7 +94,7 @@ function SidebarNav({
         {showClose ? (
           <button
             type="button"
-            className="border border-[var(--color-border-light)] p-2"
+            className="confidrop-btn-icon"
             onClick={onClose}
             aria-label="Close menu"
           >
@@ -113,10 +113,8 @@ function SidebarNav({
               to={item.to}
               onClick={onNavigate}
               className={cn(
-                'flex items-center gap-3 px-3 py-3 text-sm font-semibold transition-colors',
-                active
-                  ? 'bg-[var(--color-primary)] text-[var(--color-text-on-primary)]'
-                  : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-white)] hover:text-[var(--color-text-primary)]',
+                'sidebar-nav-link',
+                active && 'sidebar-nav-link--active',
               )}
             >
               <HugeiconsIcon
@@ -144,11 +142,11 @@ function SidebarNav({
           href={SEPOLIA_CTOKEN_FAUCET_URL}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-white)] hover:text-[var(--color-text-primary)]"
+          className="sidebar-nav-link text-[var(--color-text-secondary)]"
         >
           <HugeiconsIcon icon={Tap02Icon} size={22} className="shrink-0 opacity-85" />
-          <span className="min-w-0 flex-1">Sepolia cToken faucet</span>
-          <HugeiconsIcon icon={ArrowRight01Icon} size={16} className="shrink-0 opacity-70" />
+          <span>Sepolia cToken faucet</span>
+          <HugeiconsIcon icon={ArrowRight01Icon} size={16} className="ml-auto shrink-0 opacity-70" />
         </a>
       </div>
     </>
@@ -174,7 +172,7 @@ export function AppShell() {
       <EligibleAirdropNotifier />
 
       <div className="flex min-h-[100dvh] bg-[var(--color-bg-light)] lg:h-[100dvh] lg:overflow-hidden">
-        <aside className="hidden w-[260px] shrink-0 flex-col border-r border-[var(--color-border-light)] bg-[var(--color-bg-sidebar)] lg:flex">
+        <aside className="app-sidebar hidden w-[260px] shrink-0 flex-col border-r border-[var(--color-border-light)] lg:flex">
           <SidebarNav
             role={role}
             showSwitchRoleHint={showSwitchRoleHint}
@@ -184,11 +182,11 @@ export function AppShell() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-hidden">
-          <header className="sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border-light)] bg-[var(--color-bg-white)]/95 px-4 py-3 backdrop-blur-md">
+          <header className="app-topbar-glass sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border-light)] px-4 py-3">
             <div className="flex items-center gap-2 lg:hidden">
               <button
                 type="button"
-                className="border border-[var(--color-border-light)] p-2"
+                className="confidrop-btn-icon"
                 onClick={() => setDrawerOpen((o) => !o)}
                 aria-label="Open menu"
               >
@@ -198,7 +196,7 @@ export function AppShell() {
             </div>
             <div className="ml-auto flex items-center gap-3">
               {role === 'issuer' ? (
-                <span className="hidden border border-[var(--color-primary)] bg-[#fffae6] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-primary)] sm:inline dark:bg-[#8756001f]">
+                <span className="badge-accent hidden sm:inline">
                   Admin mode
                 </span>
               ) : null}
@@ -215,7 +213,7 @@ export function AppShell() {
                 aria-label="Close menu"
                 onClick={() => setDrawerOpen(false)}
               />
-              <aside className="fixed left-0 top-0 z-50 flex h-full w-[min(88vw,280px)] flex-col border-r border-[var(--color-border-light)] bg-[var(--color-bg-sidebar)] shadow-xl lg:hidden">
+              <aside className="app-sidebar fixed left-0 top-0 z-50 flex h-full w-[min(88vw,280px)] flex-col border-r border-[var(--color-border-light)] shadow-xl lg:hidden">
                 <SidebarNav
                   role={role}
                   showSwitchRoleHint={showSwitchRoleHint}
@@ -229,7 +227,7 @@ export function AppShell() {
             </>
           ) : null}
 
-          <main className="flex-1 overflow-x-clip px-4 py-8 lg:overflow-y-auto">
+          <main className="app-main-scroll flex-1 overflow-x-clip px-4 py-8 lg:overflow-y-auto">
             <div className="mx-auto w-full max-w-6xl">
               <Outlet />
             </div>

@@ -125,24 +125,24 @@ export function EligibleAirdropModal({ claim, onClose, onSkip }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+      className="confidrop-modal-backdrop fixed inset-0 z-[110] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="eligible-airdrop-title"
     >
-      <div className="relative w-full max-w-lg overflow-hidden border border-[var(--color-border-light)] bg-[var(--color-bg-white)] shadow-2xl">
+      <div className="confidrop-modal-card relative w-full overflow-hidden">
         <ConfettiCelebration active={showConfetti} />
 
         <button
           type="button"
           onClick={dismiss}
-          className="absolute right-4 top-4 z-20 border border-[var(--color-border-light)] bg-[var(--color-bg-white)]/90 p-2"
+          className="btn-glass-secondary btn-sm confidrop-btn-icon absolute right-4 top-4 z-20"
           aria-label="Close"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={18} />
         </button>
 
-        <section className="hero-gradient relative p-8 pb-10 sm:p-10">
+        <section className="hero-gradient confidrop-modal-section confidrop-modal-section--hero relative p-8 pb-10 sm:p-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
             You&apos;re eligible
           </p>
@@ -174,10 +174,7 @@ export function EligibleAirdropModal({ claim, onClose, onSkip }: Props) {
             </div>
           </div>
 
-          <div
-            className="border border-[var(--color-border-light)] bg-[var(--color-bg-light)] px-4 py-5 sm:px-6"
-            aria-live="polite"
-          >
+          <div className="confidrop-panel px-4 py-5 sm:px-6" aria-live="polite">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
@@ -223,7 +220,7 @@ export function EligibleAirdropModal({ claim, onClose, onSkip }: Props) {
                 type="button"
                 onClick={() => void toggleAmountVisibility()}
                 disabled={isRevealing}
-                className="shrink-0 border border-[var(--color-border-light)] bg-[var(--color-bg-white)] p-2.5 transition-colors hover:border-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                className="confidrop-btn-icon shrink-0 p-2.5 disabled:cursor-not-allowed disabled:opacity-50"
                 aria-label={amountVisible ? 'Hide allocation amount' : 'Reveal allocation amount'}
                 title={amountVisible ? 'Hide amount' : 'Reveal amount'}
               >
@@ -236,7 +233,7 @@ export function EligibleAirdropModal({ claim, onClose, onSkip }: Props) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="confidrop-actions sm:flex-row">
             <Button className="flex-1 gap-2" onClick={proceedToClaim}>
               Proceed to claim
               <HugeiconsIcon icon={ArrowRight01Icon} size={18} />

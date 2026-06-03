@@ -164,7 +164,7 @@ export function HistoryPage() {
                     Successful airdrop and vesting claims for this wallet.
                   </p>
                   {claimRows.length === 0 ? (
-                    <div className="mt-4 border border-[var(--color-border-light)] bg-[var(--color-surface)] px-6 py-16 text-center sm:py-20">
+                    <div className="mt-4 confidrop-panel px-6 py-16 text-center sm:py-20">
                       <p className="text-sm font-semibold text-[var(--color-text-primary)]">
                         No claims recorded yet
                       </p>
@@ -174,7 +174,7 @@ export function HistoryPage() {
                       </p>
                     </div>
                   ) : (
-                    <div className="mt-4 overflow-x-auto border border-[var(--color-border-light)]">
+                    <div className="confidrop-table-wrap">
                       <table className={HISTORY_TABLE_CLASS}>
                         <thead>
                           <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
@@ -237,7 +237,7 @@ export function HistoryPage() {
                   </p>
                     <div className="mt-4 space-y-4">
                       {adminCampaigns.length > 0 ? (
-                        <div className="overflow-x-auto border border-[var(--color-border-light)]">
+                        <div className="confidrop-table-wrap">
                           <table className={HISTORY_TABLE_CLASS}>
                             <thead>
                               <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
@@ -281,7 +281,7 @@ export function HistoryPage() {
                       ) : null}
 
                       {adminVestings.length > 0 ? (
-                        <div className="overflow-x-auto border border-[var(--color-border-light)]">
+                        <div className="confidrop-table-wrap">
                           <table className={HISTORY_TABLE_CLASS}>
                             <thead>
                               <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
@@ -336,7 +336,7 @@ export function HistoryPage() {
                       ) : null}
 
                       {adminDisperses.length > 0 ? (
-                        <div className="overflow-x-auto border border-[var(--color-border-light)]">
+                        <div className="confidrop-table-wrap">
                           <table className={HISTORY_TABLE_CLASS}>
                             <thead>
                               <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">

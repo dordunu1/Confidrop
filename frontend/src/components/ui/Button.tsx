@@ -23,13 +23,11 @@ export function Button({
     <button
       type="button"
       className={cn(
-        'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 font-medium transition-opacity disabled:cursor-not-allowed disabled:opacity-50',
-        size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2.5 text-sm',
-        variant === 'primary' &&
-          'bg-[var(--color-primary)] text-[var(--color-text-on-primary)] hover:opacity-90',
-        variant === 'secondary' &&
-          'border border-[var(--color-border-light)] bg-[var(--color-bg-white)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-light)]',
-        variant === 'ghost' && 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
+        'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50',
+        variant === 'primary' && 'btn-butter',
+        variant === 'secondary' && 'btn-glass-secondary',
+        variant === 'ghost' && 'btn-ghost-minimal',
+        size === 'sm' && 'btn-sm',
         className,
       )}
       disabled={disabled || loading}

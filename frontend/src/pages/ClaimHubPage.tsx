@@ -31,10 +31,10 @@ function ClaimTypeCard({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        'landing-feature-card w-full text-left transition-all duration-200',
+        'landing-feature-card glass-panel--interactive w-full text-left',
         active
           ? 'claim-tab-card--active'
-          : 'border-[var(--color-border-light)] opacity-75 hover:opacity-100 hover:!border-[var(--color-primary)]/35',
+          : 'opacity-90 hover:opacity-100 hover:!border-[var(--color-primary)]/40',
       )}
     >
       <HugeiconsIcon icon={Icon} size={32} className="text-[var(--color-primary)]" />

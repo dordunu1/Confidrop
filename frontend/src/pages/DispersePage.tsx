@@ -368,7 +368,7 @@ export function DispersePage() {
               description={`Complete both steps for ${tokenLabel}. Do subwallet approval first, then allow the disperse contract on your balance.`}
             >
               <div className="mt-5 space-y-6">
-                <div className="border border-[var(--color-border)] p-4">
+                <div className="confidrop-panel p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
                     2.1 — Approve subwallets
                   </p>
@@ -400,7 +400,7 @@ export function DispersePage() {
                   </Button>
                 </div>
 
-                <div className="border border-[var(--color-border)] p-4">
+                <div className="confidrop-panel p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
                     2.2 — Allow disperse on your balance
                   </p>
@@ -473,7 +473,7 @@ export function DispersePage() {
                 <p className="text-sm text-[var(--color-text-tertiary)]">Load recipients first.</p>
               ) : (
                 <>
-                  <div className="mb-4 border border-[var(--color-border-light)] bg-[var(--color-surface)] p-4 sm:p-5">
+                  <div className="confidrop-panel mb-4 p-4 sm:p-5">
                     <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
                       Total confidential payout
                     </p>
@@ -554,7 +554,7 @@ export function DispersePage() {
                     {preflight && (!preflight.ready || !approveDone) ? (
                       <ul className="space-y-1 text-xs text-[var(--color-error)]">
                         {!approveDone ? (
-                          <li className="border border-[var(--color-error)]/30 bg-[var(--color-error)]/5 px-3 py-2">
+                          <li className="confidrop-callout confidrop-callout--error px-3 py-2">
                             Complete Step 2 for {tokenLabel}: approve subwallets (2.1), then allow
                             disperse on your balance (2.2).
                           </li>
@@ -562,7 +562,7 @@ export function DispersePage() {
                         {preflight.blockerErrors.map((err) => (
                           <li
                             key={err.code + err.message}
-                            className="border border-[var(--color-error)]/30 bg-[var(--color-error)]/5 px-3 py-2"
+                            className="confidrop-callout confidrop-callout--error px-3 py-2"
                           >
                             {err.message}
                           </li>

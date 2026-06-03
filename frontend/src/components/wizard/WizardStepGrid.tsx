@@ -16,7 +16,7 @@ type Props = {
 
 export function WizardStepGrid({ steps, currentId, completedIds, onStepClick }: Props) {
   return (
-    <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {steps.map((s, i) => (
         <StepCard
           key={s.id}
@@ -46,7 +46,7 @@ export function WizardSection({
   children: ReactNode;
 }) {
   return (
-    <section className="mt-8 border border-[var(--color-border-light)] bg-[var(--color-bg-white)] p-5 sm:p-6">
+    <section className="confidrop-section">
       <h2 className="text-lg font-semibold">{title}</h2>
       {description ? (
         <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">

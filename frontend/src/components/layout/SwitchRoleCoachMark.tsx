@@ -25,7 +25,7 @@ export function SwitchRoleCoachMark({
     <div className="relative">
       {active ? (
         <div
-          className="relative z-10 mb-2 border-2 border-[var(--color-primary)] bg-[var(--color-bg-white)] p-3 shadow-lg"
+          className="relative z-10 mb-2 confidrop-panel border-2 border-[var(--color-primary)] p-3 shadow-lg"
           role="status"
           aria-live="polite"
         >
@@ -53,13 +53,13 @@ export function SwitchRoleCoachMark({
           onNavigate?.();
         }}
         className={cn(
-          'relative flex w-full items-center gap-3 px-3 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-white)] hover:text-[var(--color-text-primary)]',
+          'sidebar-nav-link relative w-[calc(100%-12px)]',
           active &&
-            'z-10 bg-[var(--color-bg-white)] text-[var(--color-text-primary)] ring-2 ring-[var(--color-primary)] ring-offset-2 ring-offset-[var(--color-bg-sidebar)]',
+            'z-10 !text-[var(--color-text-primary)] ring-2 ring-[var(--color-primary)] ring-offset-2 ring-offset-[var(--color-bg-sidebar)]',
         )}
       >
-        <HugeiconsIcon icon={UserSwitchIcon} size={22} className="shrink-0 opacity-85" />
-        <span className="min-w-0 flex-1 text-left">Switch role</span>
+        <HugeiconsIcon icon={UserSwitchIcon} size={20} className="shrink-0 opacity-85" />
+        <span>Switch role</span>
       </button>
     </div>
   );

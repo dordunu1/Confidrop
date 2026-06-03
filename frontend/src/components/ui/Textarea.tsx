@@ -13,7 +13,7 @@ export function Textarea({ label, hint, className, id, ...props }: Props) {
       <textarea
         id={inputId}
         className={cn(
-          'min-h-[8rem] w-full resize-y border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-3 py-2.5 font-mono text-xs text-[var(--color-text-primary)] outline-none focus:ring-2 focus:ring-[var(--color-primary)]',
+          'confidrop-textarea',
           className,
         )}
         {...props}

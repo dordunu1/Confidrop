@@ -34,7 +34,7 @@ export function ConfidentialBalanceCard({
 
   return (
     <div
-      className={`glass-card flex flex-wrap items-center justify-between gap-4 border border-dashed border-[var(--color-border-light)] px-4 py-4 ${className ?? ''}`}
+      className={`glass-card flex flex-wrap items-center justify-between gap-4 border border-dashed border-[var(--glass-ring)] px-4 py-4 ${className ?? ''}`}
     >
       <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
@@ -46,7 +46,7 @@ export function ConfidentialBalanceCard({
         </p>
         <p className="mt-1 text-xs text-[var(--color-text-tertiary)]">{hint}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           size="sm"
           variant="secondary"
@@ -59,7 +59,7 @@ export function ConfidentialBalanceCard({
         </Button>
         <Link
           to={`/shield?${PAIR_QUERY_KEY}=${pair.confidential}`}
-          className="inline-flex items-center border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-light)]"
+          className="confidrop-link-btn shrink-0"
         >
           Shield public tokens →
         </Link>

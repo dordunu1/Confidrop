@@ -15,13 +15,14 @@ export function ThemeModeToggle() {
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       onClick={toggleMode}
       className={cn(
-        'relative h-8 w-[3.25rem] shrink-0 border border-[var(--color-border-light)] p-0.5 transition-colors',
-        'bg-[var(--color-bg-light)] hover:border-[var(--color-text-tertiary)]',
+        'relative h-8 w-[3.25rem] shrink-0 rounded-[var(--r)] border border-transparent p-0.5 transition-opacity',
+        'bg-[linear-gradient(180deg,var(--btn-s-from)_0%,var(--btn-s-to)_100%)]',
+        'shadow-[0_0_0_1px_var(--btn-s-ring)] hover:opacity-90',
       )}
     >
       <span
         className={cn(
-          'flex h-6 w-6 items-center justify-center bg-[var(--color-bg-white)] shadow-sm transition-transform duration-200 ease-out',
+          'flex h-6 w-6 items-center justify-center rounded-[calc(var(--r)-4px)] bg-[var(--color-bg-white)] shadow-sm transition-transform duration-200 ease-out',
           isDark ? 'translate-x-[1.15rem]' : 'translate-x-0',
         )}
       >

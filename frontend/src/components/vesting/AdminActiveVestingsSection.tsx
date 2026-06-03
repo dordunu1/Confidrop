@@ -132,8 +132,8 @@ export function AdminActiveVestingsSection({ refreshKey }: Props) {
       ) : null}
 
       <section className="mt-10 border-t border-[var(--color-border-light)] pt-10">
-        <div className="overflow-hidden border border-[var(--color-border-light)] bg-[var(--color-bg-white)] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_24px_rgb(0_0_0/0.06)]">
-          <div className="hero-gradient border-b border-[var(--color-border-light)] p-6 sm:p-8">
+        <div className="glass-card overflow-hidden rounded-[var(--r)]">
+          <div className="hero-gradient border-b border-[var(--glass-ring)] p-6 sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div className="flex min-w-0 items-start gap-3">
                 <HugeiconsIcon
@@ -154,7 +154,7 @@ export function AdminActiveVestingsSection({ refreshKey }: Props) {
                   type="button"
                   onClick={() => void load()}
                   disabled={loading}
-                  className="shrink-0 border border-[var(--color-border-light)] bg-[var(--color-bg-white)] p-2.5 transition-colors hover:bg-[var(--color-surface)] disabled:opacity-50"
+                  className="confidrop-btn-icon shrink-0 p-2.5 disabled:opacity-50"
                   aria-label="Refresh schedules"
                   title="Refresh schedules"
                 >

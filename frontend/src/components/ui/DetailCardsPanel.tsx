@@ -10,7 +10,7 @@ export type DetailCardItem = {
 
 function DetailCard({ item }: { item: DetailCardItem }) {
   return (
-    <div className="flex flex-col gap-2 border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-3 py-3">
+    <div className="confidrop-surface">
       <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
         {item.label}
       </span>
@@ -33,7 +33,7 @@ type Props = {
 
 export function DetailCardsPanel({ items, className }: Props) {
   return (
-    <div className={cn('grid gap-3 sm:grid-cols-2 lg:grid-cols-3', className)}>
+    <div className={cn('grid gap-4 sm:grid-cols-2 lg:grid-cols-3', className)}>
       {items.map((item) => (
         <DetailCard key={item.id} item={item} />
       ))}

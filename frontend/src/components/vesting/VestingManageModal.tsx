@@ -11,7 +11,7 @@ type Props = {
 export function VestingManageModal({ row, onClose }: Props) {
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="confidrop-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="vesting-manage-title"
@@ -19,20 +19,20 @@ export function VestingManageModal({ row, onClose }: Props) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto border border-[var(--color-border-light)] bg-[var(--color-bg-white)] shadow-xl">
+      <div className="confidrop-modal confidrop-modal-card--wide relative max-h-[90dvh] w-full overflow-y-auto">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             onClose();
           }}
-          className="absolute right-4 top-4 z-10 border border-[var(--color-border-light)] bg-[var(--color-bg-white)] p-2"
+          className="btn-glass-secondary btn-sm confidrop-btn-icon absolute right-4 top-4 z-10"
           aria-label="Close"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={18} />
         </button>
 
-        <div className="hero-gradient border-b border-[var(--color-border-light)] px-6 py-6 sm:px-8 sm:py-7">
+        <div className="hero-gradient confidrop-modal-section confidrop-modal-section--hero border-b border-[var(--glass-ring)] px-6 py-6 sm:px-8 sm:py-7">
           <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
             Vesting manager
           </p>

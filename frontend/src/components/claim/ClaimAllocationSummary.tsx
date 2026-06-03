@@ -12,7 +12,7 @@ type CheckTone = 'pending' | 'pass' | 'fail';
 
 function CompactCell({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="border border-[var(--color-border-light)] bg-[var(--color-surface)] px-2.5 py-2">
+    <div className="confidrop-panel-inset">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
         {label}
       </p>
@@ -35,8 +35,8 @@ function CheckCell({
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-col gap-1 border border-[var(--color-border-light)] bg-[var(--color-surface)] px-2.5 py-2',
-        tone === 'fail' && 'border-[var(--color-error)]/40',
+        'confidrop-panel-inset flex min-w-0 flex-col gap-1',
+        tone === 'fail' && 'confidrop-surface--fail',
       )}
     >
       <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
@@ -117,7 +117,7 @@ export function ClaimAllocationSummary({
         : 'Available';
 
   return (
-    <div className="border border-[var(--color-border-light)] bg-[var(--color-bg-white)] p-3 sm:p-4">
+    <div className="confidrop-panel p-3 sm:p-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <CompactCell label="Campaign">{shortenAddress(airdropAddress, 8, 6)}</CompactCell>
         <CompactCell label="Recipient">{shortenAddress(recipient, 8, 6)}</CompactCell>
@@ -159,7 +159,7 @@ export function ClaimAllocationSummary({
         )}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[var(--color-border-light)] pt-3 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[var(--glass-ring)] pt-3 sm:grid-cols-3">
         <CheckCell label="Claim window" value={claimWindowLabel} tone={windowTone} />
         {isClaimedOnChain ? (
           <CheckCell label="Claim status" value="Claimed" tone="pass" />

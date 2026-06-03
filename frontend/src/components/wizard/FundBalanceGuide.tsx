@@ -46,7 +46,7 @@ export function FundBalanceGuide({
   if (!gate.revealed || gate.balance === undefined) {
     return (
       <div
-        className={`border border-[var(--color-border-light)] bg-[var(--color-surface)] px-4 py-3 text-sm ${className ?? ''}`}
+        className={`confidrop-callout ${className ?? ''}`}
       >
         <p className="font-semibold text-[var(--color-text-primary)]">Decrypt your balance first</p>
         <p className="mt-1 text-[var(--color-text-secondary)]">
@@ -62,7 +62,7 @@ export function FundBalanceGuide({
   if (fundedExternally) {
     return (
       <div
-        className={`border border-[var(--color-success)]/30 bg-[var(--color-success)]/5 px-4 py-3 text-sm ${className ?? ''}`}
+        className={`confidrop-callout confidrop-callout--success ${className ?? ''}`}
       >
         <p className="font-semibold text-[var(--color-text-primary)]">Ready to issue</p>
         <p className="mt-1 text-[var(--color-text-secondary)]">
@@ -76,7 +76,7 @@ export function FundBalanceGuide({
   if (gate.balance < requiredAmount) {
     return (
       <div
-        className={`border border-[var(--color-error)]/40 bg-[var(--color-error)]/5 px-4 py-3 text-sm ${className ?? ''}`}
+        className={`confidrop-callout confidrop-callout--error ${className ?? ''}`}
       >
         <p className="font-semibold text-[var(--color-text-primary)]">Not enough confidential tokens</p>
         <p className="mt-1 text-[var(--color-text-secondary)]">
@@ -105,7 +105,7 @@ export function FundBalanceGuide({
 
   return (
     <div
-      className={`border border-[var(--color-success)]/30 bg-[var(--color-success)]/5 px-4 py-3 text-sm ${className ?? ''}`}
+      className={`confidrop-callout confidrop-callout--success ${className ?? ''}`}
     >
       <p className="font-semibold text-[var(--color-text-primary)]">Balance check passed</p>
       <p className="mt-1 text-[var(--color-text-secondary)]">

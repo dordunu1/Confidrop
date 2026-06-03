@@ -77,7 +77,7 @@ function parseCampaignAddress(raw: string | null | undefined): Address | null {
 /** DB `token_symbol` → local icon under `public/icons/` (no icons stored in Supabase). */
 function CampaignTokenFromDb({ tokenSymbol }: { tokenSymbol: string }) {
   return (
-    <div className="mt-4 flex items-center gap-3 border border-[var(--color-border-light)] bg-[var(--color-surface)] px-4 py-3">
+    <div className="confidrop-panel mt-4 flex items-center gap-3 px-4 py-3">
       <TokenAvatar
         label={tokenSymbol}
         shielded
@@ -126,7 +126,7 @@ function ClaimTokenHighlight({
 }) {
   const slugSource = iconSymbol ?? symbol;
   return (
-    <div className="flex items-center gap-3 border border-[var(--color-border-light)] bg-[var(--color-surface)] px-4 py-3">
+    <div className="confidrop-panel flex items-center gap-3 px-4 py-3">
       <TokenAvatar
         label={symbol}
         shielded
@@ -430,7 +430,7 @@ function CampaignClaimCard({
   return (
     <button
       type="button"
-      className="flex w-full items-start gap-3 border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-4 py-3 text-left transition-colors hover:border-[var(--color-primary)]"
+      className="confidrop-card-btn items-start gap-3"
       onClick={onSelect}
     >
       {row.tokenSymbol ? (
@@ -464,7 +464,7 @@ function PendingClaimCard({
   return (
     <button
       type="button"
-      className="w-full border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-4 py-3 text-left transition-colors hover:border-[var(--color-primary)]"
+      className="confidrop-card-btn"
       onClick={onSelect}
     >
       <p className="text-sm font-semibold text-[var(--color-text-primary)]">
@@ -818,7 +818,7 @@ export function AirdropClaimPanel() {
               manifestError &&
               !supabaseLoading &&
               (isSupabaseConfigured() ? Boolean(address) : true) ? (
-                <div className="mt-4 border border-[var(--color-border-light)] bg-[var(--color-surface)] p-4">
+                <div className="confidrop-callout confidrop-callout--error mt-4">
                   <p className="text-sm font-semibold text-[var(--color-text-primary)]">
                     No allocation found
                   </p>
@@ -827,7 +827,7 @@ export function AirdropClaimPanel() {
               ) : null}
 
               {!isSupabaseConfigured() && submittedCampaign ? (
-                <div className="mt-6 border-t border-[var(--color-border-light)] pt-5">
+                <div className="mt-6 border-t border-[var(--glass-ring)] pt-5">
                   {manifestLoading ? (
                     <ClaimLookupSkeleton />
                   ) : manifest ? (
@@ -870,7 +870,7 @@ export function AirdropClaimPanel() {
               title="Your campaigns"
               description="Select a campaign to claim. Amounts stay encrypted until you reveal."
             >
-              <div className="space-y-2">
+              <div className="confidrop-card-list">
                 {supabaseRows.map((row) => (
                   <CampaignClaimCard
                     key={`${row.airdropAddress}-${row.payload.encryptedInput.handle}`}
@@ -890,7 +890,7 @@ export function AirdropClaimPanel() {
 
           {!active && savedClaims.length > 0 && !submittedCampaign ? (
             <WizardSection title="Saved claims in this browser">
-              <div className="space-y-2">
+              <div className="confidrop-card-list">
                 {savedClaims.map((record) => (
                   <PendingClaimCard
                     key={`${record.airdropAddress}-${record.encryptedInput.handle}`}

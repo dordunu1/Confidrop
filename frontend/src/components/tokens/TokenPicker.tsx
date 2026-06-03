@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 import type { RegistryPairRow } from '@/lib/registryConfig';
 import { shieldedLabel, unshieldedLabel } from '@/lib/tokenLabels';
@@ -16,6 +17,12 @@ type Props = {
   compact?: boolean;
 };
 
+type MenuPosition = {
+  top: number;
+  left: number;
+  width: number;
+};
+
 export function TokenPicker({
   pairs,
   value,
@@ -25,17 +32,10 @@ export function TokenPicker({
   className,
   compact,
 }: Props) {
-  const ref = useRef<HTMLDetailsElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const close = (e: MouseEvent) => {
-      if (!el.contains(e.target as Node)) el.open = false;
-    };
-    document.addEventListener('click', close);
-    return () => document.removeEventListener('click', close);
-  }, []);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<MenuPosition>({ top: 0, left: 0, width: 240 });
 
   const label = value
     ? mode === 'confidential'
@@ -43,13 +43,77 @@ export function TokenPicker({
       : unshieldedLabel(value)
     : placeholder;
 
+  const updateMenuPosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const width = Math.max(rect.width, compact ? 200 : 240);
+
+    setMenuPos({
+      top: rect.bottom + 6,
+      left: rect.right - width,
+      width,
+    });
+  }, [compact]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    updateMenuPosition();
+
+    const onLayoutChange = () => updateMenuPosition();
+    window.addEventListener('resize', onLayoutChange);
+    window.addEventListener('scroll', onLayoutChange, true);
+
+    return () => {
+      window.removeEventListener('resize', onLayoutChange);
+      window.removeEventListener('scroll', onLayoutChange, true);
+    };
+  }, [open, updateMenuPosition]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const close = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
   return (
-    <details ref={ref} className={cn('relative', className)}>
-      <summary
+    <div className={cn('relative', className)}>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
         className={cn(
-          'flex cursor-pointer list-none items-center justify-between gap-1.5 border border-[var(--color-border-light)] bg-[var(--color-bg-white)] font-semibold text-[var(--color-text-secondary)] [&::-webkit-details-marker]:hidden',
-          compact ? 'px-2.5 py-2 text-xs' : 'gap-2 px-3 py-2.5 text-sm',
+          'confidrop-token-trigger w-full',
+          compact ? 'px-2.5 py-2 text-xs' : 'text-sm',
         )}
+        onClick={() => {
+          setOpen((current) => {
+            const next = !current;
+            if (next) updateMenuPosition();
+            return next;
+          });
+        }}
       >
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {value ? (
@@ -62,35 +126,52 @@ export function TokenPicker({
           ) : null}
           <span className="truncate text-[var(--color-text-primary)]">{label}</span>
         </span>
-        <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
-      </summary>
-      <div className="absolute right-0 z-30 mt-1 max-h-72 w-full min-w-full overflow-auto border border-[var(--color-border-light)] bg-[var(--color-bg-white)] py-1 shadow-lg sm:min-w-[240px]">
-        {pairs.map((p) => {
-          const rowLabel = mode === 'confidential' ? shieldedLabel(p) : unshieldedLabel(p);
-          const active = value?.confidential === p.confidential;
-          return (
-            <button
-              key={p.confidential}
-              type="button"
-              className={cn(
-                'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-[var(--color-bg-light)]',
-                active && 'bg-[var(--color-bg-light)]',
-              )}
-              onClick={() => {
-                onChange(p);
-                if (ref.current) ref.current.open = false;
+        <ChevronDown className={cn('h-4 w-4 shrink-0 opacity-60', open && 'rotate-180')} />
+      </button>
+
+      {open
+        ? createPortal(
+            <div
+              ref={menuRef}
+              role="listbox"
+              className="confidrop-token-menu confidrop-token-menu--portal"
+              style={{
+                top: menuPos.top,
+                left: menuPos.left,
+                width: menuPos.width,
               }}
             >
-              <TokenAvatar
-                label={rowLabel}
-                shielded={mode === 'confidential'}
-                iconSlug={iconSlugForPair(p)}
-              />
-              <span className="font-medium text-[var(--color-text-primary)]">{rowLabel}</span>
-            </button>
-          );
-        })}
-      </div>
-    </details>
+              {pairs.map((p) => {
+                const rowLabel = mode === 'confidential' ? shieldedLabel(p) : unshieldedLabel(p);
+                const active = value?.confidential === p.confidential;
+                return (
+                  <button
+                    key={p.confidential}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    className={cn(
+                      'confidrop-token-option',
+                      active && 'confidrop-token-option--active',
+                    )}
+                    onClick={() => {
+                      onChange(p);
+                      setOpen(false);
+                    }}
+                  >
+                    <TokenAvatar
+                      label={rowLabel}
+                      shielded={mode === 'confidential'}
+                      iconSlug={iconSlugForPair(p)}
+                    />
+                    <span className="font-medium text-[var(--color-text-primary)]">{rowLabel}</span>
+                  </button>
+                );
+              })}
+            </div>,
+            document.body,
+          )
+        : null}
+    </div>
   );
 }

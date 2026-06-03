@@ -12,14 +12,14 @@ export function SwapFlowCard({ top, bottom, dividerIcon, className }: Props) {
   return (
     <div
       className={cn(
-        'border border-[var(--color-border-light)] bg-[var(--color-bg-white)]',
+        'glass-card overflow-visible rounded-[var(--r)]',
         className,
       )}
     >
       {top}
-      <div className="relative border-t border-[var(--color-border-light)]">
+      <div className="relative border-t border-[var(--glass-ring)]">
         <div
-          className="absolute left-1/2 top-0 z-10 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-[var(--color-border-light)] bg-[var(--color-bg-white)]"
+          className="confidrop-btn-icon absolute left-1/2 top-0 z-10 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full"
           aria-hidden
         >
           {dividerIcon}

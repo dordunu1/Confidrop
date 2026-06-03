@@ -21,7 +21,7 @@ import {
   totalRecipientAmount,
   type RecipientRow,
 } from '@/lib/recipients';
-import { shortenAddress } from '@/lib/utils';
+import { shortenAddress, cn } from '@/lib/utils';
 import { saveClaimBundle } from '@/lib/claimStorage';
 import { buildClaimLink } from '@/lib/claimLinks';
 import {
@@ -108,39 +108,38 @@ function IssueProgressPanel({
   const active = progress.currentIndex;
 
   return (
-    <div className="mt-4 space-y-3 border border-[var(--color-border-light)] bg-[var(--color-surface)] p-4">
-      <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="font-semibold">
+    <div className="confidrop-issue-progress mt-4">
+      <div className="confidrop-issue-progress__header">
+        <span className="confidrop-issue-progress__title">
           Issuing {Math.min(active + 1, total)} / {total}
         </span>
-        <span className="text-[var(--color-text-secondary)]">{pct}%</span>
+        <span className="confidrop-issue-progress__pct">{pct}%</span>
       </div>
-      <div className="h-2 overflow-hidden bg-[var(--color-border-light)]">
-        <div
-          className="h-full bg-[var(--color-primary)] transition-[width] duration-300"
-          style={{ width: `${pct}%` }}
-        />
+      <div className="confidrop-issue-progress__track">
+        <div className="confidrop-issue-progress__fill" style={{ width: `${pct}%` }} />
       </div>
-      <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
+      <ul className="confidrop-issue-progress__list">
         {recipients.map((row, i) => {
           const status = progress.statuses[i] ?? 'pending';
           const isActive = i === active && status !== 'done' && status !== 'error';
           return (
             <li
               key={row.address}
-              className={`flex items-center justify-between gap-2 border border-transparent px-2 py-1.5 ${
-                isActive ? 'border-[var(--color-primary)] bg-[var(--color-bg-white)]' : ''
-              }`}
+              className={cn(
+                'confidrop-issue-progress__row',
+                isActive && 'confidrop-issue-progress__row--active',
+              )}
             >
-              <span className="truncate font-mono">{shortenAddress(row.address, 8, 6)}</span>
+              <span className="truncate font-mono text-[var(--color-text-primary)]">
+                {shortenAddress(row.address, 8, 6)}
+              </span>
               <span
-                className={
-                  status === 'done'
-                    ? 'text-[var(--color-success)]'
-                    : status === 'error'
-                      ? 'text-[var(--color-error)]'
-                      : 'text-[var(--color-text-secondary)]'
-                }
+                className={cn(
+                  'confidrop-issue-progress__status',
+                  status === 'done' && 'confidrop-issue-progress__status--done',
+                  status === 'error' && 'confidrop-issue-progress__status--error',
+                  isActive && 'confidrop-issue-progress__status--active',
+                )}
               >
                 {issueStatusLabel(status)}
               </span>
@@ -522,19 +521,21 @@ export function AirdropPage() {
                   },
                 ]}
               />
-              <Button
-                className="mt-5"
-                loading={settingOperator}
-                disabled={operatorDone || !token}
-                onClick={() => void onSetOperator()}
-              >
-                {operatorDone ? 'Factory operator approved' : 'Set factory as operator'}
-              </Button>
-              {operatorDone ? (
-                <Button className="mt-3" variant="secondary" onClick={() => setStep('campaign')}>
-                  Continue to campaign →
+              <div className="confidrop-actions confidrop-actions--row">
+                <Button
+                  size="sm"
+                  loading={settingOperator}
+                  disabled={operatorDone || !token}
+                  onClick={() => void onSetOperator()}
+                >
+                  {operatorDone ? 'Factory operator approved' : 'Set factory as operator'}
                 </Button>
-              ) : null}
+                {operatorDone ? (
+                  <Button size="sm" variant="secondary" onClick={() => setStep('campaign')}>
+                    Continue to campaign
+                  </Button>
+                ) : null}
+              </div>
             </WizardSection>
           )}
 
@@ -652,7 +653,7 @@ export function AirdropPage() {
                     proceedAllowed={campaignFundCoversTotal}
                   />
                   {campaignDone && !campaignFundCoversTotal && totalAllocation > 0n ? (
-                    <div className="mt-4 border border-[var(--color-error)]/40 bg-[var(--color-error)]/5 px-4 py-3 text-sm">
+                    <div className="confidrop-callout confidrop-callout--error mt-4 text-sm">
                       <p className="font-semibold text-[var(--color-text-primary)]">
                         Campaign was under-funded
                       </p>
@@ -664,7 +665,7 @@ export function AirdropPage() {
                     </div>
                   ) : null}
                   {issueApiConfigured ? (
-                    <label className="mt-4 flex cursor-pointer items-start gap-3 border border-[var(--color-border-light)] bg-[var(--color-surface)] p-3 text-sm">
+                    <label className="confidrop-interactive-row mt-4 text-sm">
                       <input
                         type="checkbox"
                         className="mt-0.5"
@@ -685,7 +686,8 @@ export function AirdropPage() {
                   {canUseBackendIssue ? (
                     <>
                       <Button
-                        className="mt-4"
+                        className="mt-4 confidrop-backend-issue-btn"
+                        variant="secondary"
                         loading={issuing}
                         disabled={!canIssueClaims || issuing}
                         onClick={() => void onIssueClaims()}
@@ -850,7 +852,7 @@ export function AirdropPage() {
                       {issued.map((c) => (
                         <li
                           key={c.recipient}
-                          className="flex flex-wrap items-center justify-between gap-2 border border-[var(--color-border-light)] px-3 py-2"
+                          className="confidrop-panel-inset flex flex-wrap items-center justify-between gap-2 px-3 py-2"
                         >
                           <span className="font-mono text-xs">{shortenAddress(c.recipient)}</span>
                           <Button
@@ -885,7 +887,7 @@ export function AirdropPage() {
         href={SEPOLIA_CTOKEN_FAUCET_URL}
         target="_blank"
         rel="noreferrer"
-        className="mt-10 flex items-center gap-3 border border-[var(--color-border-light)] bg-[var(--color-surface)] px-4 py-4 text-sm text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-text-primary)]"
+        className="confidrop-card-btn glass-panel--interactive mt-10 gap-3 px-4 py-4 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
       >
         <HugeiconsIcon
           icon={Tap02Icon}

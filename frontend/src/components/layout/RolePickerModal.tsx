@@ -30,7 +30,7 @@ function RoleCard({
     <button
       type="button"
       onClick={onClick}
-      className="landing-feature-card w-full text-left transition-colors hover:border-[var(--color-primary)]"
+      className="landing-feature-card glass-panel--interactive w-full text-left"
     >
       <HugeiconsIcon icon={Icon} size={32} className="text-[var(--color-primary)]" />
       <h3 className="mt-4 text-lg font-semibold">{title}</h3>
@@ -50,16 +50,16 @@ function RoleCard({
 export function RolePickerModal({ onSelect, onClose }: Props) {
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="confidrop-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="role-picker-title"
     >
-      <div className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto border border-[var(--color-border-light)] bg-[var(--color-bg-white)] p-6 shadow-xl sm:p-8">
+      <div className="confidrop-modal relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto p-6 sm:p-8">
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 border border-[var(--color-border-light)] p-2"
+          className="btn-glass-secondary btn-sm absolute right-4 top-4 !min-h-8 !w-8 !p-0"
           aria-label="Close"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={18} />

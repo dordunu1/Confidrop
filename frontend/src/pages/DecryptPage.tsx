@@ -186,10 +186,8 @@ export function DecryptPage() {
                           key={pick.address}
                           type="button"
                           className={cn(
-                            'flex items-start gap-2.5 border px-3 py-2 text-left text-sm transition-colors',
-                            active
-                              ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/15 font-semibold'
-                              : 'border-[var(--color-border-light)] bg-[var(--color-bg-light)] hover:border-[var(--color-primary)]/50',
+                            'confidrop-segment items-start gap-2.5 px-3 py-2 text-left text-sm',
+                            active && 'confidrop-segment--active',
                           )}
                           onClick={() => applyPick(pick.address)}
                         >

@@ -73,22 +73,22 @@ export function AlreadyClaimedAirdropModal({ claim, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+      className="confidrop-modal-backdrop fixed inset-0 z-[110] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="already-claimed-airdrop-title"
     >
-      <div className="relative w-full max-w-lg overflow-hidden border border-[var(--color-border-light)] bg-[var(--color-bg-white)] shadow-2xl">
+      <div className="confidrop-modal-card relative w-full overflow-hidden">
         <button
           type="button"
           onClick={dismiss}
-          className="absolute right-4 top-4 z-20 border border-[var(--color-border-light)] bg-[var(--color-bg-white)]/90 p-2"
+          className="btn-glass-secondary btn-sm confidrop-btn-icon absolute right-4 top-4 z-20"
           aria-label="Close"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={18} />
         </button>
 
-        <section className="relative border-b border-[var(--color-border-light)] bg-[var(--color-bg-light)] p-8 pb-10 sm:p-10">
+        <section className="confidrop-modal-section confidrop-modal-section--hero relative p-8 pb-10 sm:p-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
             Already claimed
           </p>
@@ -120,10 +120,7 @@ export function AlreadyClaimedAirdropModal({ claim, onClose }: Props) {
             </div>
           </div>
 
-          <div
-            className="border border-[var(--color-border-light)] bg-[var(--color-bg-light)] px-4 py-5 sm:px-6"
-            aria-live="polite"
-          >
+          <div className="confidrop-panel px-4 py-5 sm:px-6" aria-live="polite">
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
               Your allocation
             </p>
@@ -144,7 +141,7 @@ export function AlreadyClaimedAirdropModal({ claim, onClose }: Props) {
             )}
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="confidrop-actions sm:flex-row">
             <Button className="flex-1" variant="secondary" onClick={openClaimPage}>
               View claim page
             </Button>

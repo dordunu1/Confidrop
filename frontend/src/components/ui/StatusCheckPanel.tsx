@@ -51,8 +51,8 @@ function StatusCheckCard({ item }: { item: StatusCheckItem }) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-3 py-3',
-        state === 'fail' && 'border-[var(--color-error)]/40',
+        'confidrop-surface',
+        state === 'fail' && 'confidrop-surface--fail',
       )}
     >
       <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">

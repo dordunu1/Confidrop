@@ -28,7 +28,7 @@ export function VestingBatchRowInspector({
     perRowSchedule || rowsHaveDistinctSchedules(rows);
 
   return (
-    <div className="border border-[var(--color-border-light)] bg-[var(--color-bg-white)] p-4 sm:p-5">
+    <div className="confidrop-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
@@ -44,7 +44,7 @@ export function VestingBatchRowInspector({
             Select address
           </span>
           <select
-            className="w-full border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-3 py-2.5 font-mono text-xs sm:text-sm"
+            className="confidrop-textarea w-full text-xs sm:text-sm"
             value={safeIndex}
             onChange={(e) => onSelectedIndexChange(Number(e.target.value))}
           >

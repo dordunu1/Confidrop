@@ -12,10 +12,7 @@ export function Input({ label, hint, className, id, ...props }: Props) {
       ) : null}
       <input
         id={inputId}
-        className={cn(
-          'w-full border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-3 py-2.5 text-[var(--color-text-primary)] outline-none focus:ring-2 focus:ring-[var(--color-primary)]',
-          className,
-        )}
+        className={cn('confidrop-input', className)}
         {...props}
       />
       {hint ? <span className="text-xs text-[var(--color-text-tertiary)]">{hint}</span> : null}

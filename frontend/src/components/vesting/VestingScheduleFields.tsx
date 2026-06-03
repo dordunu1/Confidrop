@@ -59,7 +59,7 @@ export function VestingScheduleFields({
             Unlock cadence
           </span>
           <select
-            className="w-full border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-3 py-2.5 text-sm"
+            className="confidrop-select w-full text-sm"
             value={releaseIntervalSecs}
             onChange={(e) => onReleaseIntervalSecsChange(Number(e.target.value))}
           >

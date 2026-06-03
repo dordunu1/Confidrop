@@ -221,7 +221,7 @@ export function VestingClaimFlow({
       ) : null}
 
       {displayToken ? (
-        <div className="mt-6 flex items-center gap-3 border border-[var(--color-border-light)] bg-[var(--color-surface)] px-4 py-3">
+        <div className="confidrop-panel mt-6 flex items-center gap-3 px-4 py-3">
           <TokenAvatar
             label={displayToken}
             shielded
@@ -381,7 +381,7 @@ export function VestingScheduleCard({
   return (
     <button
       type="button"
-      className="flex w-full items-start gap-3 border border-[var(--color-border-light)] bg-[var(--color-bg-white)] px-4 py-3 text-left transition-colors hover:border-[var(--color-primary)]"
+      className="confidrop-card-btn items-start gap-3"
       onClick={onSelect}
     >
       {row.tokenSymbol ? (

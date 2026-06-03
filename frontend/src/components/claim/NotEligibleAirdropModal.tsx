@@ -36,22 +36,22 @@ export function NotEligibleAirdropModal({
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+      className="confidrop-modal-backdrop fixed inset-0 z-[110] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="not-eligible-airdrop-title"
     >
-      <div className="relative w-full max-w-lg overflow-hidden border border-[var(--color-border-light)] bg-[var(--color-bg-white)] shadow-2xl">
+      <div className="confidrop-modal-card relative w-full overflow-hidden">
         <button
           type="button"
           onClick={dismiss}
-          className="absolute right-4 top-4 z-20 border border-[var(--color-border-light)] bg-[var(--color-bg-white)]/90 p-2"
+          className="btn-glass-secondary btn-sm confidrop-btn-icon absolute right-4 top-4 z-20"
           aria-label="Close"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={18} />
         </button>
 
-        <section className="relative border-b border-[var(--color-border-light)] bg-[var(--color-bg-light)] p-8 pb-10 sm:p-10">
+        <section className="confidrop-modal-section confidrop-modal-section--hero relative p-8 pb-10 sm:p-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
             Not eligible
           </p>
@@ -85,7 +85,7 @@ export function NotEligibleAirdropModal({
             </div>
           ) : null}
 
-          <div className="border border-[var(--color-border-light)] bg-[var(--color-bg-light)] px-4 py-4 text-sm">
+          <div className="confidrop-panel px-4 py-4 text-sm">
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
               Connected wallet
             </p>

@@ -95,7 +95,7 @@ export function LandingPage() {
               <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
             </Button>
             <p className="mt-3 max-w-md text-xs text-[var(--color-text-secondary)]">
-              Issuing an airdrop, disperse, or vesting — or claiming as a recipient. You&apos;ll
+              Admin mode for airdrops, disperse, and vesting — or claim as a recipient. You&apos;ll
               pick your path on the next step.
             </p>
           </div>

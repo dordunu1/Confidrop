@@ -78,11 +78,11 @@ export function RolePickerModal({ onSelect, onClose }: Props) {
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <RoleCard
             icon={GiftIcon}
-            title="I'm issuing a drop"
-            description="Create and fund confidential airdrops, vesting, or bulk disperses."
+            title="Admin mode"
+            description="Create and find confidential airdrops, vesting schedules, and disperses."
             bullets={[
               'Airdrop, disperse & vesting wizards',
-              'History of campaigns you created',
+              'History of programs you run',
               'Shield & decrypt to fund programs',
             ]}
             onClick={() => onSelect('issuer')}
@@ -101,7 +101,7 @@ export function RolePickerModal({ onSelect, onClose }: Props) {
         </div>
 
         <p className="mt-6 text-center text-xs text-[var(--color-text-tertiary)]">
-          Issuing covers{' '}
+          Admin mode covers{' '}
           <HugeiconsIcon icon={GiftIcon} size={12} className="mr-0.5 inline align-[-2px]" />
           airdrop,{' '}
           <HugeiconsIcon icon={Sent02Icon} size={12} className="mr-0.5 inline align-[-2px]" />

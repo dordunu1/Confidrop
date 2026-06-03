@@ -19,7 +19,7 @@ export function SwitchRoleCoachMark({
   onSwitchRole,
   onNavigate,
 }: Props) {
-  const otherLabel = role === 'issuer' ? 'recipient (claim)' : 'issuer (airdrop & disperse)';
+  const otherLabel = role === 'issuer' ? 'recipient (claim)' : 'admin mode (airdrop & disperse)';
 
   return (
     <div className="relative">
@@ -31,7 +31,9 @@ export function SwitchRoleCoachMark({
         >
           <p className="text-xs font-semibold text-[var(--color-text-primary)]">Switch roles anytime</p>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-secondary)]">
-            You&apos;re in <span className="font-medium">{role}</span> mode. Use{' '}
+            You&apos;re in{' '}
+            <span className="font-medium">{role === 'issuer' ? 'Admin' : 'recipient'}</span> mode.
+            Use{' '}
             <span className="font-medium">Switch role</span> below to change to {otherLabel}.
           </p>
           <Button size="sm" className="mt-3 w-full" onClick={onDismiss}>

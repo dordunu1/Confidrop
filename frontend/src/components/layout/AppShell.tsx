@@ -31,8 +31,7 @@ type NavItem = {
   icon: typeof GiftIcon;
 };
 
-const SHARED_NAV: NavItem[] = [
-  { to: '/history', label: 'History', icon: TransactionHistoryIcon },
+const RECIPIENT_TOOLS_NAV: NavItem[] = [
   { to: '/shield', label: 'Shield', icon: Shield01Icon },
   { to: '/unshield', label: 'Unshield', icon: ShieldEnergyIcon },
   { to: '/decrypt', label: 'Decrypt', icon: AccessIcon },
@@ -42,10 +41,15 @@ const ISSUER_NAV: NavItem[] = [
   { to: '/airdrop', label: 'Airdrop', icon: GiftIcon },
   { to: '/disperse', label: 'Disperse', icon: Sent02Icon },
   { to: '/vesting', label: 'Vesting', icon: TimeScheduleIcon },
-  ...SHARED_NAV,
+  { to: '/history', label: 'History', icon: TransactionHistoryIcon },
+  ...RECIPIENT_TOOLS_NAV,
 ];
 
-const RECIPIENT_NAV: NavItem[] = [{ to: '/claim', label: 'Claim', icon: Tick02Icon }, ...SHARED_NAV];
+const RECIPIENT_NAV: NavItem[] = [
+  { to: '/claim', label: 'Claim', icon: Tick02Icon },
+  { to: '/history', label: 'History', icon: TransactionHistoryIcon },
+  ...RECIPIENT_TOOLS_NAV,
+];
 
 function navForRole(role: AppRole | null): NavItem[] {
   if (role === 'recipient') return RECIPIENT_NAV;
@@ -54,7 +58,7 @@ function navForRole(role: AppRole | null): NavItem[] {
 
 function roleLabel(role: AppRole | null): string {
   if (role === 'recipient') return 'Recipient';
-  if (role === 'issuer') return 'Issuer';
+  if (role === 'issuer') return 'Admin mode';
   return 'ConfiDrop';
 }
 
@@ -193,6 +197,11 @@ export function AppShell() {
               <span className="font-semibold">{roleLabel(role)}</span>
             </div>
             <div className="ml-auto flex items-center gap-3">
+              {role === 'issuer' ? (
+                <span className="hidden border border-[var(--color-primary)] bg-[#fffae6] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-primary)] sm:inline dark:bg-[#8756001f]">
+                  Admin mode
+                </span>
+              ) : null}
               <ThemeModeToggle />
               <WalletConnectControl />
             </div>

@@ -15,36 +15,111 @@ import { homePathForRole } from '@/lib/appRole';
 import { useAppRole } from '@/providers/AppRoleProvider';
 import { useNavigate } from 'react-router-dom';
 
-const WHY_POINTS = [
+const PROOF_POINTS = [
   {
-    title: 'Allocations stay private',
-    body: 'Standard airdrops put every recipient amount on a public ledger. ConfiDrop uses confidential ERC-7984 balances so observers cannot map who received how much.',
+    value: 'ERC-7984',
+    label: 'confidential token flows',
   },
   {
-    title: 'Recipients stay in control',
-    body: 'Each person decrypts only their own allocation with their wallet. No shared spreadsheet of salaries, investor tranches, or grant sizes leaking on-chain.',
+    value: '1 link',
+    label: 'for private recipient claims',
   },
   {
-    title: 'Compliance-friendly distribution',
-    body: 'Teams, DAOs, and funds can run real programs on Sepolia today—airdrops, vesting, and bulk disperse—without turning treasury movements into a transparency parade.',
+    value: '0 leaks',
+    label: 'of allocation amounts on-chain',
+  },
+] as const;
+
+const AVATAR_STACK = [
+  { label: 'Ava', tone: 'amber' },
+  { label: 'Noah', tone: 'violet' },
+  { label: 'Mia', tone: 'blue' },
+  { label: 'Kai', tone: 'green' },
+  { label: '+128', tone: 'dark' },
+] as const;
+
+const PRIVACY_JOURNEY = [
+  {
+    label: 'Recipient list',
+    detail: 'teams, investors, contributors',
+  },
+  {
+    label: 'Encrypted amounts',
+    detail: 'sealed before settlement',
+  },
+  {
+    label: 'Private claim link',
+    detail: 'one link, individual reveal',
+  },
+] as const;
+
+const DISTRIBUTION_RECIPIENTS = ['Wallet A', 'Wallet B', 'Wallet C'] as const;
+
+const USE_CASES = [
+  {
+    title: 'Team grants',
+    body: 'Reward contributors without exposing internal compensation signals.',
+  },
+  {
+    title: 'Investor vesting',
+    body: 'Schedule unlocks while keeping allocation sizes out of public view.',
+  },
+  {
+    title: 'DAO rewards',
+    body: 'Distribute incentives without turning treasury ops into a leaderboard.',
+  },
+  {
+    title: 'Community drops',
+    body: 'Run public campaigns where each wallet sees only its own claim.',
+  },
+] as const;
+
+const FLOW_CARDS = [
+  {
+    icon: GiftIcon,
+    title: 'Confidential airdrops',
+    body: 'Fund a clone, issue encrypted claim authorizations, and share one polished claim link.',
+    action: 'Open airdrop wizard',
+    onClick: 'airdrop',
+  },
+  {
+    icon: Sent02Icon,
+    title: 'Bulk private disperse',
+    body: 'Send encrypted cToken payouts to many wallets without broadcasting payment sizes.',
+    action: 'Open disperse',
+    onClick: 'disperse',
+  },
+  {
+    icon: TimeScheduleIcon,
+    title: 'Private vesting',
+    body: 'Create team or investor schedules where unlock amounts stay confidential by default.',
+    action: 'Open vesting',
+    onClick: 'vesting',
+  },
+  {
+    icon: Tick02Icon,
+    title: 'Recipient claim room',
+    body: 'Let each recipient connect, verify, decrypt their own amount, and claim in one flow.',
+    action: 'Claim as recipient',
+    onClick: 'claim',
   },
 ] as const;
 
 const HOW_STEPS = [
   {
     step: '01',
-    title: 'Pick a confidential token',
-    body: 'Choose a mock cToken from the Sepolia registry (cUSDT, cUSDC, cZAMA, and more), shield if needed, and decrypt your balance before funding.',
+    title: 'Choose the confidential asset',
+    body: 'Select a Sepolia cToken pair, shield public test funds if needed, and confirm the private balance before funding.',
   },
   {
     step: '02',
-    title: 'Launch your program',
-    body: 'Run the airdrop, vesting, or disperse wizard. Amounts are encrypted for FHE before they hit the chain; large airdrops can issue claims via backend to skip dozens of signatures.',
+    title: 'Compose the distribution',
+    body: 'Upload recipients, define vesting or payout rules, and let the UI turn sensitive amounts into encrypted handles.',
   },
   {
     step: '03',
-    title: 'Share & claim',
-    body: 'Send one campaign link. Recipients connect, verify eligibility, decrypt their allocation, and claim confidential tokens to their wallet.',
+    title: 'Share the private claim path',
+    body: 'Recipients open one link, prove wallet ownership, decrypt only their own allocation, and claim privately.',
   },
 ] as const;
 
@@ -67,203 +142,293 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--color-bg-light)]">
+    <div className="landing-page-shell min-h-[100dvh] bg-[var(--color-bg-light)]">
       {pickerOpen ? (
         <RolePickerModal onSelect={handlePickerSelect} onClose={() => setPickerOpen(false)} />
       ) : null}
 
-      <header className="mx-auto max-w-4xl px-4 py-4">
-        <span className="font-[family-name:var(--font-heading)] text-lg font-semibold">ConfiDrop</span>
+      <header className="landing-nav mx-auto flex max-w-[96rem] items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="landing-brand"
+          aria-label="ConfiDrop home"
+        >
+          <span className="landing-brand__mark">C</span>
+          <span>ConfiDrop</span>
+        </button>
+        <Button size="sm" variant="secondary" onClick={handleOpenApp}>
+          Open app
+        </Button>
       </header>
 
-      <div className="mx-auto max-w-4xl px-4 pb-16 pt-4 sm:pb-20 sm:pt-8">
-        <section className="hero-gradient p-8 sm:p-12">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
-            TokenOps SDK · Zama Protocol · ERC-7984
-          </p>
-          <h1 className="mt-3 max-w-xl text-3xl font-semibold sm:text-4xl">
-            Confidential airdrops & bulk payouts that feel effortless
-          </h1>
-          <p className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--color-text-secondary)]">
-            Distribute confidential tokens to investors, teams, and communities without exposing
-            individual allocation sizes on-chain. Recipients verify and decrypt only their own
-            amount.
-          </p>
-          <div className="mt-8">
-            <Button className="gap-2" onClick={handleOpenApp}>
-              Open ConfiDrop
-              <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-            </Button>
-            <p className="mt-3 max-w-md text-xs text-[var(--color-text-secondary)]">
-              Admin mode for airdrops, disperse, and vesting — or claim as a recipient. You&apos;ll
-              pick your path on the next step.
+      <main className="mx-auto max-w-[96rem] px-4 pb-20 sm:px-6 lg:px-8">
+        <section className="landing-hero">
+          <div className="landing-hero__copy">
+            <p className="landing-kicker">TokenOps SDK / Zama Protocol / ERC-7984</p>
+            <h1>Private token distributions that look as serious as the treasury behind them.</h1>
+            <p className="landing-hero__lead">
+              Launch private allocations for teams, investors, contributors, and communities
+              without turning your recipient list into public intelligence.
             </p>
-          </div>
-        </section>
-
-        <section className="mt-14 sm:mt-16">
-          <div className="flex items-start gap-3">
-            <HugeiconsIcon
-              icon={ViewOffIcon}
-              size={28}
-              className="mt-0.5 shrink-0 text-[var(--color-primary)]"
-            />
-            <div>
-              <h2 className="text-xl font-semibold sm:text-2xl">Why confidentiality matters</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                Public blockchains are brilliant for settlement—and brutal for privacy. When you
-                airdrop or vest with ordinary tokens, the world sees every wallet and every size.
-                ConfiDrop is built for the opposite: encrypted amounts, selective disclosure, and
-                workflows that still feel like a normal Web3 app.
+            <div className="landing-hero__actions">
+              <Button className="gap-2" onClick={handleOpenApp}>
+                Launch ConfiDrop
+                <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
+              </Button>
+              <Button variant="secondary" onClick={() => enterAsRecipient('/claim')}>
+                Claim as recipient
+              </Button>
+            </div>
+            <div className="landing-avatar-proof" aria-label="Recipient privacy proof">
+              <div className="landing-avatar-stack">
+                {AVATAR_STACK.map((avatar) => (
+                  <span
+                    key={avatar.label}
+                    className={`landing-avatar landing-avatar--${avatar.tone}`}
+                    aria-hidden
+                  >
+                    {avatar.label.slice(0, 2)}
+                  </span>
+                ))}
+              </div>
+              <p>
+                Built for recipient-heavy campaigns where people should feel included, not exposed.
               </p>
             </div>
           </div>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-3">
-            {WHY_POINTS.map((item) => (
-              <li key={item.title} className="landing-feature-card">
-                <h3 className="text-base font-semibold">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                  {item.body}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
 
-        <section className="mt-14 sm:mt-16">
-          <h2 className="text-xl font-semibold sm:text-2xl">What you can run today</h2>
-          <p className="mt-2 max-w-2xl text-sm text-[var(--color-text-secondary)]">
-            Three TokenOps flows on Sepolia, wired to the latest confidential contracts and the
-            public mock token registry—pick a pair and go.
-          </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <article className="landing-feature-card">
-              <HugeiconsIcon icon={GiftIcon} size={32} className="text-[var(--color-primary)]" />
-              <h3 className="mt-4 text-lg font-semibold">Confidential airdrop</h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                Set factory operator, fund your campaign, and share claim links with recipients.
-              </p>
-              <button
-                type="button"
-                onClick={() => enterAsIssuer('/airdrop')}
-                className="mt-5 inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
-              >
-                Airdrop wizard
-                <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
-              </button>
-            </article>
-
-            <article className="landing-feature-card">
-              <HugeiconsIcon icon={Sent02Icon} size={32} className="text-[var(--color-primary)]" />
-              <h3 className="mt-4 text-lg font-semibold">Confidential disperse</h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                Bulk payout any registry confidential token to many wallets in one encrypted
-                transaction.
-              </p>
-              <button
-                type="button"
-                onClick={() => enterAsIssuer('/disperse')}
-                className="mt-5 inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
-              >
-                Disperse wizard
-                <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
-              </button>
-            </article>
-
-            <article className="landing-feature-card">
-              <HugeiconsIcon
-                icon={TimeScheduleIcon}
-                size={32}
-                className="text-[var(--color-primary)]"
-              />
-              <h3 className="mt-4 text-lg font-semibold">Confidential vesting</h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                Deploy a manager, schedule encrypted team or investor unlocks, and let recipients
-                claim over time.
-              </p>
-              <button
-                type="button"
-                onClick={() => enterAsIssuer('/vesting')}
-                className="mt-5 inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
-              >
-                Vesting wizard
-                <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
-              </button>
-            </article>
-
-            <article className="landing-feature-card sm:col-span-2 lg:col-span-1">
-              <HugeiconsIcon icon={Tick02Icon} size={32} className="text-[var(--color-primary)]" />
-              <h3 className="mt-4 text-lg font-semibold">Claim & decrypt</h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                Recipients open their campaign link, find their allocation, decrypt the confidential
-                amount, and claim tokens to their wallet.
-              </p>
-              <button
-                type="button"
-                onClick={() => enterAsRecipient('/claim')}
-                className="mt-5 inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
-              >
-                Airdrop & vesting claim
-                <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
-              </button>
-            </article>
+          <div className="landing-hero__visual" aria-hidden>
+            <div className="landing-cockpit">
+              <div className="landing-cockpit__topbar">
+                <span className="landing-signal landing-signal--live" />
+                <span>Confidential campaign cockpit</span>
+                <span className="ml-auto">Sepolia</span>
+              </div>
+              <div className="landing-cockpit__amount">
+                <span>Allocation privacy</span>
+                <strong>•••••• cUSDC</strong>
+              </div>
+              <div className="landing-cockpit__grid">
+                <div className="landing-mini-card landing-mini-card--accent">
+                  <span>Factory</span>
+                  <strong>operator approved</strong>
+                </div>
+                <div className="landing-mini-card">
+                  <span>Claims</span>
+                  <strong>backend issuing</strong>
+                </div>
+                <div className="landing-mini-card">
+                  <span>Recipients</span>
+                  <strong>encrypted handles</strong>
+                </div>
+              </div>
+              <div className="landing-recipient-stack">
+                {['0x5c43...6d7129', '0x9d297f...EE195a', '0xE0C9c6...9AB26E'].map(
+                  (address, index) => (
+                    <div key={address} className="landing-recipient-row">
+                      <span>{address}</span>
+                      <span>{index === 0 ? 'decryptable' : 'sealed'}</span>
+                    </div>
+                  ),
+                )}
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="mt-14 sm:mt-16">
-          <h2 className="text-xl font-semibold sm:text-2xl">How it works</h2>
-          <ol className="mt-8 space-y-4">
+        <section className="landing-proof-strip" aria-label="ConfiDrop highlights">
+          {PROOF_POINTS.map((item) => (
+            <div key={item.value}>
+              <strong>{item.value}</strong>
+              <span>{item.label}</span>
+            </div>
+          ))}
+        </section>
+
+        <section className="landing-allocation-map" aria-label="Private allocation flow">
+          <div className="landing-section__header">
+            <p className="landing-kicker">Allocation map</p>
+            <h2>One funded wallet. Many private outcomes.</h2>
+            <p>
+              ConfiDrop turns a public treasury action into recipient-specific encrypted claims, so
+              the campaign is easy to operate without revealing every allocation.
+            </p>
+          </div>
+          <div className="landing-allocation-visual" aria-hidden>
+            <div className="landing-allocation-node landing-allocation-node--treasury">
+              <span>Treasury wallet</span>
+              <strong>500,000 cUSDT</strong>
+            </div>
+            <div className="landing-allocation-hub">
+              <span className="landing-brand__mark">C</span>
+              <strong>ConfiDrop</strong>
+            </div>
+            <div className="landing-allocation-wallets">
+              {DISTRIBUTION_RECIPIENTS.map((wallet) => (
+                <div key={wallet} className="landing-allocation-node">
+                  <span>{wallet}</span>
+                  <strong>••••••••</strong>
+                  <small>Encrypted allocation</small>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="landing-privacy-journey" aria-label="Privacy journey">
+          <div className="landing-section__header">
+            <p className="landing-kicker">Privacy journey</p>
+            <h2>From recipient list to private claim in three calm steps.</h2>
+          </div>
+          <ol className="landing-journey-track">
+            {PRIVACY_JOURNEY.map((item, index) => (
+              <li key={item.label}>
+                <span className="landing-journey-dot">{index + 1}</span>
+                <strong>{item.label}</strong>
+                <p>{item.detail}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="landing-section landing-section--split">
+          <div className="landing-section__eyebrow">
+            <HugeiconsIcon icon={ViewOffIcon} size={22} />
+            <span>Why this matters</span>
+          </div>
+          <div>
+            <h2>Public rails, private numbers.</h2>
+            <p>
+              A normal airdrop reveals the cap table choreography: every wallet, every amount, every
+              movement. ConfiDrop keeps the settlement public while moving the sensitive allocation
+              data into encrypted flows that still feel like a normal Web3 app.
+            </p>
+          </div>
+          <ul className="landing-bento">
+            <li className="landing-bento__item landing-bento__item--wide">
+              <span>01</span>
+              <h3>Encrypted by default</h3>
+              <p>Recipient amounts are handled through confidential token primitives, not plain ERC-20 transfers.</p>
+            </li>
+            <li className="landing-bento__item">
+              <span>02</span>
+              <h3>Selective reveal</h3>
+              <p>Each recipient decrypts only their own allocation with their wallet.</p>
+            </li>
+            <li className="landing-bento__item">
+              <span>03</span>
+              <h3>Built for operators</h3>
+              <p>Admin mode keeps the setup flow direct: approve, fund, issue, share.</p>
+            </li>
+          </ul>
+        </section>
+
+        <section className="landing-before-after landing-section" aria-label="Before and after ConfiDrop">
+          <article className="landing-contrast-card landing-contrast-card--before">
+            <span>Before</span>
+            <h2>Every allocation becomes public context.</h2>
+            <p>
+              Standard token distributions reveal wallet lists, transfer amounts, claim sizes, and
+              treasury movement patterns to anyone watching the chain.
+            </p>
+          </article>
+          <article className="landing-contrast-card landing-contrast-card--after">
+            <span>After ConfiDrop</span>
+            <h2>Recipients get clarity. Observers get noise.</h2>
+            <p>
+              Campaign operators still get a clean workflow, while allocation sizes stay encrypted
+              and each recipient decrypts only their own claim.
+            </p>
+          </article>
+        </section>
+
+        <section className="landing-section">
+          <div className="landing-section__header">
+            <p className="landing-kicker">Who it serves</p>
+            <h2>Private allocations for the groups that make projects move.</h2>
+          </div>
+          <div className="landing-use-case-strip">
+            {USE_CASES.map((item) => (
+              <article key={item.title}>
+                <span />
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="landing-section">
+          <div className="landing-section__header">
+            <p className="landing-kicker">Live workflows</p>
+            <h2>Not a mockup. Four working paths on Sepolia.</h2>
+            <p>
+              The page should sell the product, but the product also has to back it up. These are the
+              actual flows already wired into the app.
+            </p>
+          </div>
+          <div className="landing-flow-grid">
+            {FLOW_CARDS.map((flow) => {
+              const Icon = flow.icon;
+              const onClick =
+                flow.onClick === 'claim'
+                  ? () => enterAsRecipient('/claim')
+                  : () => enterAsIssuer(`/${flow.onClick}`);
+
+              return (
+                <article key={flow.title} className="landing-flow-card">
+                  <span className="landing-flow-card__icon">
+                    <HugeiconsIcon icon={Icon} size={26} />
+                  </span>
+                  <h3>{flow.title}</h3>
+                  <p>{flow.body}</p>
+                  <button type="button" onClick={onClick} className="landing-text-link">
+                    {flow.action}
+                    <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="landing-section landing-timeline-section">
+          <div className="landing-section__header landing-section__header--center">
+            <p className="landing-kicker">Operator rhythm</p>
+            <h2>From private allocation file to claim-ready campaign.</h2>
+          </div>
+          <ol className="landing-timeline">
             {HOW_STEPS.map((item) => (
-              <li
-                key={item.step}
-                className="landing-feature-card flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6"
-              >
-                <span className="font-[family-name:var(--font-heading)] text-3xl font-semibold tabular-nums text-[var(--color-primary)]">
-                  {item.step}
-                </span>
+              <li key={item.step}>
+                <span>{item.step}</span>
                 <div>
-                  <h3 className="text-lg font-semibold">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                    {item.body}
-                  </p>
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
                 </div>
               </li>
             ))}
           </ol>
         </section>
 
-        <section className="mt-14 sm:mt-16 landing-feature-card">
-          <div className="flex items-start gap-3">
-            <HugeiconsIcon
-              icon={Shield01Icon}
-              size={28}
-              className="mt-0.5 shrink-0 text-[var(--color-primary)]"
-            />
-            <div>
-              <h2 className="text-xl font-semibold sm:text-2xl">Powered by TokenOps & Zama FHE</h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                ConfiDrop is a thin, opinionated UI on the TokenOps SDK—airdrop factory, vesting
-                manager, and disperse contracts on Sepolia, plus EIP-712 gated claims and encrypted
-                handles from the Zama stack. The integration is deliberately boring in the best way:
-                connect wallet, decrypt balance, confirm once, done.
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                For airdrops with more than five recipients, claim issuing can hand off to a small
-                backend (as TokenOps recommends) so admins are not clicking through MetaMask for
-                every row—while recipients still claim in the browser with their own keys.
-              </p>
-            </div>
+        <section className="landing-final-cta">
+          <HugeiconsIcon icon={Shield01Icon} size={30} />
+          <h2>Run confidential distributions without exposing who got how much.</h2>
+          <p>
+            Choose admin or recipient mode, fund a campaign with encrypted amounts, and share one
+            claim link. Airdrops, vesting, and bulk disperse—all on Sepolia with ERC-7984 tokens.
+          </p>
+          <div className="landing-final-cta__actions">
+            <Button onClick={handleOpenApp}>
+              Choose your role
+              <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
+            </Button>
+            <Button variant="secondary" onClick={() => enterAsIssuer('/airdrop')}>
+              Start an airdrop
+            </Button>
           </div>
         </section>
-
-        <section className="hero-gradient mt-14 p-8 text-center sm:mt-16 sm:p-10">
-          <h2 className="text-xl font-semibold sm:text-2xl">Ready to try a confidential drop?</h2>
-          <p className="mx-auto mt-3 max-w-md text-sm text-[var(--color-text-secondary)]">
-            Start on Sepolia with mock cTokens from the registry, shield test funds, and run your
-            first private distribution in minutes.
-          </p>
-        </section>
-      </div>
+      </main>
     </div>
   );
 }

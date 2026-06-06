@@ -85,11 +85,14 @@ function SidebarNav({
   return (
     <>
       <div className="flex items-start justify-between gap-2 border-b border-[var(--color-border-light)] px-5 py-5">
-        <Link to="/" onClick={onNavigate} className="min-w-0">
-          <div className="font-[family-name:var(--font-heading)] text-lg font-semibold">ConfiDrop</div>
-          <div className="text-[11px] text-[var(--color-text-tertiary)]">
-            {role ? `${roleLabel(role)} mode · TokenOps` : 'TokenOps · Zama FHE'}
-          </div>
+        <Link to="/" onClick={onNavigate} className="sidebar-brand min-w-0">
+          <span className="landing-brand__mark sidebar-brand__mark">C</span>
+          <span className="min-w-0">
+            <span className="sidebar-brand__name">ConfiDrop</span>
+            <span className="sidebar-brand__meta">
+              {role ? `${roleLabel(role)} mode · TokenOps` : 'TokenOps · Zama FHE'}
+            </span>
+          </span>
         </Link>
         {showClose ? (
           <button

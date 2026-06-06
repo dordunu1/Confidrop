@@ -5,7 +5,19 @@ import { ConfidropConnectButton } from '@/components/ConfidropConnectButton';
 const SHIELD_ICON = '/icons/shield.png';
 
 export function WalletGate({ children }: { children: ReactNode }) {
-  const { isConnected } = useAccount();
+  const { isConnected, status } = useAccount();
+  const walletPending = status === 'connecting' || status === 'reconnecting';
+
+  if (walletPending) {
+    return (
+      <section className="wallet-gate-panel mt-8" aria-label="Restoring wallet connection">
+        <div className="wallet-gate-content">
+          <p className="wallet-gate-message">Restoring your wallet connection…</p>
+          <ConfidropConnectButton connectLabel="Connect wallet" />
+        </div>
+      </section>
+    );
+  }
 
   if (!isConnected) {
     return (

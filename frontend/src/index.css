@@ -595,9 +595,19 @@ html[data-theme='dark'] .landing-cockpit {
 }
 
 .landing-recipient-row span:last-child {
-  color: var(--brand-yellow-300);
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: rgba(120, 86, 0, 0.1);
+  padding: 0.18rem 0.48rem;
+  color: #6f5100;
   font-family: Inter, system-ui, sans-serif;
-  font-weight: 600;
+  font-weight: 800;
+}
+
+html[data-theme='dark'] .landing-recipient-row span:last-child {
+  background: rgba(255, 210, 8, 0.1);
+  color: var(--brand-yellow-300);
 }
 
 .landing-proof-strip {
@@ -904,11 +914,15 @@ html[data-theme='dark'] .landing-journey-track li {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  color: var(--brand-yellow-500);
+  color: #8a6400;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+html[data-theme='dark'] .landing-section__eyebrow {
+  color: var(--brand-yellow-500);
 }
 
 .landing-section h2,
@@ -1055,6 +1069,12 @@ html[data-theme='dark'] .landing-contrast-card {
 }
 
 .landing-contrast-card--after span {
+  background: rgba(120, 86, 0, 0.12);
+  color: #6f5100;
+  font-weight: 900;
+}
+
+html[data-theme='dark'] .landing-contrast-card--after span {
   background: color-mix(in srgb, var(--brand-yellow-500) 18%, transparent);
   color: var(--brand-yellow-500);
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowRight01Icon,
@@ -123,10 +123,37 @@ const HOW_STEPS = [
   },
 ] as const;
 
+const revealDelayStyle = (index: number) => ({ '--reveal-index': index } as CSSProperties);
+
 export function LandingPage() {
   const navigate = useNavigate();
   const { role, enterAsIssuer, enterAsRecipient, selectRole } = useAppRole();
   const [pickerOpen, setPickerOpen] = useState(false);
+
+  useEffect(() => {
+    const revealItems = Array.from(document.querySelectorAll<HTMLElement>('.landing-reveal'));
+    if (!revealItems.length) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      revealItems.forEach((item) => item.classList.add('landing-reveal--visible'));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('landing-reveal--visible');
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.16 },
+    );
+
+    revealItems.forEach((item) => observer.observe(item));
+
+    return () => observer.disconnect();
+  }, []);
 
   const handleOpenApp = () => {
     if (role) {
@@ -163,7 +190,13 @@ export function LandingPage() {
       </header>
 
       <main className="mx-auto max-w-[96rem] px-4 pb-20 sm:px-6 lg:px-8">
-        <section className="landing-hero">
+        <section className="landing-hero landing-reveal landing-reveal--hero">
+          <div className="landing-orbit-field" aria-hidden>
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
           <div className="landing-hero__copy">
             <p className="landing-kicker">TokenOps SDK / Zama Protocol / ERC-7984</p>
             <h1>Private token distributions that look as serious as the treasury behind them.</h1>
@@ -237,16 +270,19 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="landing-proof-strip" aria-label="ConfiDrop highlights">
-          {PROOF_POINTS.map((item) => (
-            <div key={item.value}>
+        <section
+          className="landing-proof-strip landing-reveal landing-reveal--group"
+          aria-label="ConfiDrop highlights"
+        >
+          {PROOF_POINTS.map((item, index) => (
+            <div key={item.value} className="landing-reveal-child" style={revealDelayStyle(index)}>
               <strong>{item.value}</strong>
               <span>{item.label}</span>
             </div>
           ))}
         </section>
 
-        <section className="landing-allocation-map" aria-label="Private allocation flow">
+        <section className="landing-allocation-map landing-reveal" aria-label="Private allocation flow">
           <div className="landing-section__header">
             <p className="landing-kicker">Allocation map</p>
             <h2>One funded wallet. Many private outcomes.</h2>
@@ -276,14 +312,14 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="landing-privacy-journey" aria-label="Privacy journey">
+        <section className="landing-privacy-journey landing-reveal" aria-label="Privacy journey">
           <div className="landing-section__header">
             <p className="landing-kicker">Privacy journey</p>
             <h2>From recipient list to private claim in three calm steps.</h2>
           </div>
           <ol className="landing-journey-track">
             {PRIVACY_JOURNEY.map((item, index) => (
-              <li key={item.label}>
+              <li key={item.label} className="landing-reveal-child" style={revealDelayStyle(index)}>
                 <span className="landing-journey-dot">{index + 1}</span>
                 <strong>{item.label}</strong>
                 <p>{item.detail}</p>
@@ -292,7 +328,7 @@ export function LandingPage() {
           </ol>
         </section>
 
-        <section className="landing-section landing-section--split">
+        <section className="landing-section landing-section--split landing-reveal">
           <div className="landing-section__eyebrow">
             <HugeiconsIcon icon={ViewOffIcon} size={22} />
             <span>Why this matters</span>
@@ -306,17 +342,17 @@ export function LandingPage() {
             </p>
           </div>
           <ul className="landing-bento">
-            <li className="landing-bento__item landing-bento__item--wide">
+            <li className="landing-bento__item landing-bento__item--wide landing-reveal-child" style={revealDelayStyle(0)}>
               <span>01</span>
               <h3>Encrypted by default</h3>
               <p>Recipient amounts are handled through confidential token primitives, not plain ERC-20 transfers.</p>
             </li>
-            <li className="landing-bento__item">
+            <li className="landing-bento__item landing-reveal-child" style={revealDelayStyle(1)}>
               <span>02</span>
               <h3>Selective reveal</h3>
               <p>Each recipient decrypts only their own allocation with their wallet.</p>
             </li>
-            <li className="landing-bento__item">
+            <li className="landing-bento__item landing-reveal-child" style={revealDelayStyle(2)}>
               <span>03</span>
               <h3>Built for operators</h3>
               <p>Admin mode keeps the setup flow direct: approve, fund, issue, share.</p>
@@ -324,8 +360,14 @@ export function LandingPage() {
           </ul>
         </section>
 
-        <section className="landing-before-after landing-section" aria-label="Before and after ConfiDrop">
-          <article className="landing-contrast-card landing-contrast-card--before">
+        <section
+          className="landing-before-after landing-section landing-reveal"
+          aria-label="Before and after ConfiDrop"
+        >
+          <article
+            className="landing-contrast-card landing-contrast-card--before landing-reveal-child"
+            style={revealDelayStyle(0)}
+          >
             <span>Before</span>
             <h2>Every allocation becomes public context.</h2>
             <p>
@@ -333,7 +375,10 @@ export function LandingPage() {
               treasury movement patterns to anyone watching the chain.
             </p>
           </article>
-          <article className="landing-contrast-card landing-contrast-card--after">
+          <article
+            className="landing-contrast-card landing-contrast-card--after landing-reveal-child"
+            style={revealDelayStyle(1)}
+          >
             <span>After ConfiDrop</span>
             <h2>Recipients get clarity. Observers get noise.</h2>
             <p>
@@ -343,14 +388,14 @@ export function LandingPage() {
           </article>
         </section>
 
-        <section className="landing-section">
+        <section className="landing-section landing-reveal">
           <div className="landing-section__header">
             <p className="landing-kicker">Who it serves</p>
             <h2>Private allocations for the groups that make projects move.</h2>
           </div>
           <div className="landing-use-case-strip">
-            {USE_CASES.map((item) => (
-              <article key={item.title}>
+            {USE_CASES.map((item, index) => (
+              <article key={item.title} className="landing-reveal-child" style={revealDelayStyle(index)}>
                 <span />
                 <h3>{item.title}</h3>
                 <p>{item.body}</p>
@@ -359,7 +404,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="landing-section">
+        <section className="landing-section landing-reveal">
           <div className="landing-section__header">
             <p className="landing-kicker">Live workflows</p>
             <h2>Not a mockup. Four working paths on Sepolia.</h2>
@@ -369,7 +414,7 @@ export function LandingPage() {
             </p>
           </div>
           <div className="landing-flow-grid">
-            {FLOW_CARDS.map((flow) => {
+            {FLOW_CARDS.map((flow, index) => {
               const Icon = flow.icon;
               const onClick =
                 flow.onClick === 'claim'
@@ -377,7 +422,11 @@ export function LandingPage() {
                   : () => enterAsIssuer(`/${flow.onClick}`);
 
               return (
-                <article key={flow.title} className="landing-flow-card">
+                <article
+                  key={flow.title}
+                  className="landing-flow-card landing-reveal-child"
+                  style={revealDelayStyle(index)}
+                >
                   <span className="landing-flow-card__icon">
                     <HugeiconsIcon icon={Icon} size={26} />
                   </span>
@@ -393,14 +442,14 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="landing-section landing-timeline-section">
+        <section className="landing-section landing-timeline-section landing-reveal">
           <div className="landing-section__header landing-section__header--center">
             <p className="landing-kicker">Operator rhythm</p>
             <h2>From private allocation file to claim-ready campaign.</h2>
           </div>
           <ol className="landing-timeline">
-            {HOW_STEPS.map((item) => (
-              <li key={item.step}>
+            {HOW_STEPS.map((item, index) => (
+              <li key={item.step} className="landing-reveal-child" style={revealDelayStyle(index)}>
                 <span>{item.step}</span>
                 <div>
                   <h3>{item.title}</h3>
@@ -411,8 +460,10 @@ export function LandingPage() {
           </ol>
         </section>
 
-        <section className="landing-final-cta">
-          <HugeiconsIcon icon={Shield01Icon} size={30} />
+        <section className="landing-final-cta landing-reveal">
+          <div className="landing-final-cta__watermark" aria-hidden="true">
+            <HugeiconsIcon icon={Shield01Icon} size={240} />
+          </div>
           <h2>Run confidential distributions without exposing who got how much.</h2>
           <p>
             Choose admin or recipient mode, fund a campaign with encrypted amounts, and share one
@@ -428,6 +479,11 @@ export function LandingPage() {
             </Button>
           </div>
         </section>
+
+        <footer className="landing-mega-footer landing-reveal" aria-label="ConfiDrop footer wordmark">
+          <p>Confidential distributions, sealed by design.</p>
+          <strong>CONFIDROP</strong>
+        </footer>
       </main>
     </div>
   );

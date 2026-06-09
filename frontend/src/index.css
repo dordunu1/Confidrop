@@ -2784,10 +2784,9 @@ html[data-theme='dark'] .confidrop-token-trigger {
   right: 0;
   z-index: 30;
   margin-top: 0.35rem;
-  max-height: 18rem;
   width: 100%;
   min-width: 100%;
-  overflow: auto;
+  overflow: visible;
   border-radius: var(--r);
   border: 1px solid var(--glass-border);
   background: color-mix(in srgb, var(--color-bg-white) 98%, transparent);
@@ -2898,4 +2897,172 @@ html[data-theme='dark'] .confidrop-modal-section--hero {
 [data-rk] [role='dialog'],
 [data-rk] [aria-modal='true'] > div {
   border-radius: var(--r) !important;
+}
+
+/* Claim hub — compact toolbar + horizontal campaign cards */
+.claim-hub-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-top: 1.75rem;
+}
+
+.claim-hub-toolbar__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.claim-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--color-bg-white) 88%, transparent);
+  box-shadow: 0 0 0 1px var(--glass-ring), var(--glass-shadow);
+  padding: 0.5rem 0.95rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition:
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+html[data-theme='dark'] .claim-type-pill {
+  background: color-mix(in srgb, var(--color-bg-white) 72%, transparent);
+}
+
+.claim-type-pill:hover {
+  border-color: var(--gold-border);
+  color: var(--color-text-primary);
+}
+
+.claim-type-pill--active {
+  border-color: var(--gold-border);
+  background: color-mix(in srgb, var(--brand-yellow-500) 14%, var(--color-bg-white));
+  box-shadow: 0 0 0 1px var(--color-primary), 0 0 18px var(--gold-glass);
+  color: var(--color-text-primary);
+}
+
+.claim-hub-toolbar__search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 16rem;
+  min-width: min(100%, 18rem);
+  max-width: 28rem;
+  margin-left: auto;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--color-bg-white) 92%, transparent);
+  box-shadow: 0 0 0 1px var(--glass-ring), var(--glass-shadow), var(--glass-inset);
+  padding: 0.35rem 0.45rem 0.35rem 0.85rem;
+}
+
+html[data-theme='dark'] .claim-hub-toolbar__search {
+  background: color-mix(in srgb, var(--color-bg-white) 78%, transparent);
+}
+
+.claim-hub-toolbar__search-icon {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}
+
+.claim-hub-toolbar__search-input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  outline: none;
+}
+
+.claim-hub-toolbar__search-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.claim-hub-toolbar__search-btn {
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.45rem 0.85rem;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.claim-hub-toolbar__search-btn:hover {
+  opacity: 0.92;
+}
+
+.claim-hub-inline-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.claim-hub-manifest-fallback {
+  margin-top: 0.75rem;
+  border-radius: var(--r);
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--color-bg-white) 90%, transparent);
+  box-shadow: 0 0 0 1px var(--glass-ring), var(--glass-shadow);
+  padding: 1rem 1.1rem;
+}
+
+.confidrop-table-wrap tbody tr.claim-campaign-row {
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+
+.confidrop-table-wrap tbody tr.claim-campaign-row:hover {
+  background: color-mix(in srgb, var(--brand-yellow-500) 6%, var(--color-surface));
+}
+
+.confidrop-table-wrap tbody tr.claim-campaign-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.claim-eligible-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--brand-yellow-500);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.claim-eligible-badge__icon {
+  flex-shrink: 0;
+  color: var(--brand-yellow-500);
+}
+
+.claim-not-eligible-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: clamp(2.5rem, 6vw, 3.5rem);
+}
+
+.claim-not-eligible-wrap .confidrop-modal-card {
+  width: 100%;
+  max-width: 32rem;
+}
+
+@media (max-width: 640px) {
+  .claim-hub-toolbar__search {
+    max-width: none;
+    margin-left: 0;
+  }
 }

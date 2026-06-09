@@ -14,8 +14,6 @@ import {
 import { CONFIDENTIAL_DECIMALS } from '@/lib/tokenDecimals';
 import { formatBalanceDisplay } from '@/lib/formatBalance';
 import { humanizeError } from '@/lib/humanizeError';
-import { shortenAddress } from '@/lib/utils';
-import { formatVestingMemberLabel } from '@/lib/vestingMemberLabel';
 import { iconSlugFromSymbol } from '@/lib/tokenIcons';
 import {
   formatCliffLabel,
@@ -371,36 +369,3 @@ export function VestingClaimFlow({
   );
 }
 
-export function VestingScheduleCard({
-  row,
-  onSelect,
-}: {
-  row: StoredVestingRow;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="confidrop-card-btn items-start gap-3"
-      onClick={onSelect}
-    >
-      {row.tokenSymbol ? (
-        <TokenAvatar
-          label={row.tokenSymbol}
-          shielded
-          iconSlug={iconSlugFromSymbol(row.tokenSymbol)}
-          size="sm"
-        />
-      ) : null}
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">
-          {row.memberName ? formatVestingMemberLabel(row) : (row.tokenSymbol ?? 'Vesting schedule')}
-        </p>
-        <p className="mt-1 text-xs text-[var(--color-text-tertiary)]">
-          {row.memberName && row.tokenSymbol ? `${row.tokenSymbol} · ` : ''}
-          Manager {shortenAddress(row.managerAddress, 8, 6)}
-        </p>
-      </div>
-    </button>
-  );
-}

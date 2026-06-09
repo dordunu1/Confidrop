@@ -90,9 +90,6 @@ export function VestingAllocationSummary({
         {releaseCadenceLabel ? (
           <CompactCell label="Unlock cadence">{releaseCadenceLabel}</CompactCell>
         ) : null}
-      </div>
-
-      <div className="mt-3 grid gap-2 border-t border-[var(--glass-ring)] pt-3">
         <CheckCell
           label="Recipient wallet"
           value={walletMatches ? 'Matches' : 'Wrong wallet'}

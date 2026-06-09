@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAccount } from 'wagmi';
 import toast from 'react-hot-toast';
 import {
@@ -6,16 +6,38 @@ import {
   listVestingsForRecipientFromDb,
   type StoredVestingRow,
 } from '@/lib/supabase/vestingRepository';
+import { ClaimCampaignTable } from '@/components/claim/ClaimCampaignTable';
+import { ClaimNotEligibleCard } from '@/components/claim/ClaimNotEligibleCard';
 import { ClaimLookupSkeleton } from '@/components/ui/Skeleton';
 import { WizardSection } from '@/components/wizard/WizardStepGrid';
-import { VestingClaimFlow, VestingScheduleCard } from './VestingClaimFlow';
+import { VestingClaimFlow } from './VestingClaimFlow';
 
-export function VestingClaimPanel() {
+type VestingClaimPanelProps = {
+  campaignSearch?: string;
+};
+
+function matchesVestingSearch(row: StoredVestingRow, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return (
+    row.managerAddress.toLowerCase().includes(q) ||
+    String(row.vestingId).includes(q) ||
+    (row.tokenSymbol?.toLowerCase().includes(q) ?? false) ||
+    (row.memberName?.toLowerCase().includes(q) ?? false)
+  );
+}
+
+export function VestingClaimPanel({ campaignSearch = '' }: VestingClaimPanelProps) {
   const { address, isConnected } = useAccount();
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<StoredVestingRow[]>([]);
   const [active, setActive] = useState<StoredVestingRow | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const filteredRows = useMemo(
+    () => rows.filter((row) => matchesVestingSearch(row, campaignSearch)),
+    [rows, campaignSearch],
+  );
 
   const loadRows = useCallback(async () => {
     if (!address || !isSupabaseConfigured()) {
@@ -72,10 +94,20 @@ export function VestingClaimPanel() {
 
   if (rows.length === 0) {
     return (
-      <WizardSection title="No vesting schedules">
+      <ClaimNotEligibleCard
+        variant="vesting-empty"
+        walletAddress={address}
+        detail={error ?? undefined}
+      />
+    );
+  }
+
+  if (filteredRows.length === 0) {
+    return (
+      <WizardSection title="No matching schedules">
         <p className="text-sm text-[var(--color-text-secondary)]">
-          {error ??
-            'No vesting schedules found for this wallet yet. Ask your admin to create a schedule with your address as recipient.'}
+          No vesting schedules match your search. Try the manager address, vesting ID, or token
+          symbol.
         </p>
       </WizardSection>
     );
@@ -86,15 +118,14 @@ export function VestingClaimPanel() {
       title="Your vesting schedules"
       description="Select a schedule to reveal and claim unlocked tokens."
     >
-      <div className="space-y-2">
-        {rows.map((row) => (
-          <VestingScheduleCard
-            key={`${row.managerAddress}-${row.vestingId}`}
-            row={row}
-            onSelect={() => setActive(row)}
-          />
-        ))}
-      </div>
+      <ClaimCampaignTable
+        rows={filteredRows.map((row) => ({
+          id: `${row.managerAddress}-${row.vestingId}`,
+          campaignId: row.managerAddress,
+          tokenSymbol: row.tokenSymbol,
+          onSelect: () => setActive(row),
+        }))}
+      />
     </WizardSection>
   );
 }

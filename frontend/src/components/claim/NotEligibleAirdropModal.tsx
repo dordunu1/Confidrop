@@ -1,6 +1,5 @@
-import { AlertCircle } from 'lucide-react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon } from '@hugeicons/core-free-icons';
+import { Cancel01Icon, ViewOffIcon } from '@hugeicons/core-free-icons';
 import type { Address } from 'viem';
 import { Button } from '@/components/ui/Button';
 import { TokenAvatar } from '@/components/tokens/TokenAvatar';
@@ -51,12 +50,12 @@ export function NotEligibleAirdropModal({
           <HugeiconsIcon icon={Cancel01Icon} size={18} />
         </button>
 
-        <section className="confidrop-modal-section confidrop-modal-section--hero relative p-8 pb-10 sm:p-10">
+        <section className="hero-gradient confidrop-modal-section confidrop-modal-section--hero relative p-8 pb-10 sm:p-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
             Not eligible
           </p>
           <div className="mt-3 flex items-center gap-2">
-            <AlertCircle size={24} className="shrink-0 text-[var(--color-text-primary)]" aria-hidden />
+            <HugeiconsIcon icon={ViewOffIcon} size={24} className="text-[var(--color-text-primary)]" />
             <h2 id="not-eligible-airdrop-title" className="text-2xl font-semibold sm:text-3xl">
               No allocation for this link
             </h2>
@@ -85,7 +84,7 @@ export function NotEligibleAirdropModal({
             </div>
           ) : null}
 
-          <div className="confidrop-panel px-4 py-4 text-sm">
+          <div className="confidrop-panel px-4 py-5 sm:px-6 text-sm">
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
               Connected wallet
             </p>
@@ -94,6 +93,9 @@ export function NotEligibleAirdropModal({
               Campaign
             </p>
             <p className="mt-1 break-all font-mono text-xs">{airdropAddress}</p>
+            <p className="mt-4 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+              Switch to the wallet that received the allocation, or search a different campaign ID.
+            </p>
           </div>
 
           <Button variant="secondary" className="w-full" onClick={dismiss}>

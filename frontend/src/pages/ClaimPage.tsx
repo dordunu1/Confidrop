@@ -30,7 +30,7 @@ import {
   saveCampaignManifest,
 } from '@/lib/claimManifest';
 import { parseClaimLinkParams } from '@/lib/claimLinks';
-import { listClaimsForRecipient, saveSingleClaim, type SavedClaimRecord } from '@/lib/claimStorage';
+import { listClaimsForRecipient, saveSingleClaim } from '@/lib/claimStorage';
 import {
   fetchClaimForRecipient,
   fetchCampaignTokenSymbol,
@@ -43,14 +43,14 @@ import {
 import { recordClaimActivity } from '@/lib/supabase/activityRepository';
 import { formatBalanceDisplay } from '@/lib/formatBalance';
 import { humanizeError } from '@/lib/humanizeError';
-import { shortenAddress } from '@/lib/utils';
 import { useAirdropTokenMeta } from '@/hooks/useAirdropTokenMeta';
 import { useCampaignTokenSymbol } from '@/hooks/useCampaignTokenSymbol';
 import { useDecryptHandle } from '@/hooks/useDecryptHandle';
 import { ZamaGate } from '@/components/wizard/ZamaGate';
 import { WizardSection } from '@/components/wizard/WizardStepGrid';
+import { ClaimCampaignTable } from '@/components/claim/ClaimCampaignTable';
+import { ClaimNotEligibleCard } from '@/components/claim/ClaimNotEligibleCard';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { StepCard } from '@/components/ui/StepCard';
 import { DetailCardsPanel } from '@/components/ui/DetailCardsPanel';
 import { ClaimLookupSkeleton } from '@/components/ui/Skeleton';
@@ -72,24 +72,6 @@ type ActiveClaim = {
 function parseCampaignAddress(raw: string | null | undefined): Address | null {
   const trimmed = raw?.trim();
   return trimmed && isAddress(trimmed) ? getAddress(trimmed) : null;
-}
-
-/** DB `token_symbol` → local icon under `public/icons/` (no icons stored in Supabase). */
-function CampaignTokenFromDb({ tokenSymbol }: { tokenSymbol: string }) {
-  return (
-    <div className="confidrop-panel mt-4 flex items-center gap-3 px-4 py-3">
-      <TokenAvatar
-        label={tokenSymbol}
-        shielded
-        iconSlug={iconSlugFromSymbol(tokenSymbol)}
-        size="sm"
-      />
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-[var(--color-text-primary)]">{tokenSymbol}</p>
-        <p className="text-xs text-[var(--color-text-tertiary)]">Confidential token for this campaign</p>
-      </div>
-    </div>
-  );
 }
 
 function TokenWithIcon({
@@ -420,64 +402,15 @@ function ClaimFlow({
   );
 }
 
-function CampaignClaimCard({
-  row,
-  onSelect,
-}: {
-  row: StoredClaimRow;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="confidrop-card-btn items-start gap-3"
-      onClick={onSelect}
-    >
-      {row.tokenSymbol ? (
-        <TokenAvatar
-          label={row.tokenSymbol}
-          shielded
-          iconSlug={iconSlugFromSymbol(row.tokenSymbol)}
-          size="sm"
-        />
-      ) : null}
-      <div className="min-w-0 flex-1">
-      <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-        Campaign {shortenAddress(row.airdropAddress, 8, 6)}
-        {row.tokenSymbol ? ` · ${row.tokenSymbol}` : ''}
-      </p>
-      <p className="mt-1 text-xs text-[var(--color-text-tertiary)]">
-        Encrypted allocation ready — reveal after opening
-      </p>
-      </div>
-    </button>
-  );
-}
+type AirdropClaimPanelProps = {
+  campaignSearch?: string;
+  searchNonce?: number;
+};
 
-function PendingClaimCard({
-  record,
-  onSelect,
-}: {
-  record: SavedClaimRecord;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="confidrop-card-btn"
-      onClick={onSelect}
-    >
-      <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-        Campaign {shortenAddress(record.airdropAddress, 8, 6)}
-      </p>
-      <p className="mt-1 text-xs text-[var(--color-text-tertiary)]">
-        Allocation {record.amount} · saved {new Date(record.savedAt).toLocaleDateString()}
-      </p>
-    </button>
-  );
-}
-
-export function AirdropClaimPanel() {
+export function AirdropClaimPanel({
+  campaignSearch: externalSearch,
+  searchNonce = 0,
+}: AirdropClaimPanelProps = {}) {
   const { address, isConnected } = useAccount();
   const [searchParams, setSearchParams] = useSearchParams();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -485,7 +418,7 @@ export function AirdropClaimPanel() {
   const campaignFromUrl = searchParams.get('airdrop');
   const manifestFromUrl = searchParams.get('manifest');
 
-  const [airdropInput, setAirdropInput] = useState(campaignFromUrl ?? '');
+  const [airdropInput, setAirdropInput] = useState(externalSearch ?? campaignFromUrl ?? '');
   /** Campaign used for lookup — set from URL or when user clicks Find my allocation. */
   const [submittedCampaign, setSubmittedCampaign] = useState<Address | null>(() =>
     parseCampaignAddress(campaignFromUrl),
@@ -533,6 +466,10 @@ export function AirdropClaimPanel() {
     setLookupNonce((n) => n + 1);
   }, [campaignFromUrl]);
 
+  useEffect(() => {
+    if (externalSearch != null) setAirdropInput(externalSearch);
+  }, [externalSearch]);
+
   const onFindAllocation = useCallback(() => {
     const campaign = parseCampaignAddress(airdropInput);
     if (!campaign) {
@@ -549,6 +486,11 @@ export function AirdropClaimPanel() {
     params.set('airdrop', campaign);
     setSearchParams(params, { replace: true });
   }, [airdropInput, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (searchNonce < 1) return;
+    onFindAllocation();
+  }, [searchNonce, onFindAllocation]);
 
   const loadFromSupabaseRow = useCallback(
     (row: StoredClaimRow, tokenSymbolOverride?: string) => {
@@ -759,110 +701,79 @@ export function AirdropClaimPanel() {
   const waitingForWallet = Boolean(manifest && !active && isConnected && manifestLoading === false);
   const draftCampaign = parseCampaignAddress(airdropInput);
 
+  const showAirdropCampaignIneligible =
+    !active &&
+    isConnected &&
+    Boolean(address) &&
+    Boolean(submittedCampaign) &&
+    Boolean(manifestError) &&
+    !supabaseLoading &&
+    (isSupabaseConfigured() ? true : !manifestLoading);
+
+  const showAirdropWalletIneligible =
+    !active &&
+    isConnected &&
+    Boolean(address) &&
+    isSupabaseConfigured() &&
+    !supabaseLoading &&
+    !submittedCampaign &&
+    supabaseRows.length === 0 &&
+    !manifestError &&
+    !lookupDismissed;
+
   return (
     <>
-          {!active ? (
-            <WizardSection
-              title="Find your allocation"
-              description={
-                isSupabaseConfigured()
-                  ? 'Paste the campaign ID (contract address), connect your wallet, then click Find my allocation to check eligibility.'
-                  : 'Paste the campaign ID, click Find my allocation, then connect your wallet or upload the campaign manifest file.'
-              }
-            >
-              <Input
-                label="Campaign address"
-                placeholder="0x…"
-                value={airdropInput}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setAirdropInput(value);
-                  setManifestError(null);
-                  const draft = parseCampaignAddress(value);
-                  if (submittedCampaign && draft !== submittedCampaign) {
-                    setSubmittedCampaign(null);
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') onFindAllocation();
-                }}
-                hint="The 0x address from your admin—the same ID used in /claim?airdrop=0x… links."
-              />
-              {airdropInput.trim() && !draftCampaign ? (
-                <p className="mt-2 text-xs text-[var(--color-error)]">
-                  Enter a full Ethereum address (42 characters starting with 0x).
+          {!active && airdropInput.trim() && !draftCampaign ? (
+            <p className="claim-hub-inline-hint text-[var(--color-error)]">
+              Enter a full Ethereum address (42 characters starting with 0x).
+            </p>
+          ) : null}
+
+          {!active && submittedCampaign && !isConnected ? (
+            <p className="claim-hub-inline-hint text-[var(--color-text-tertiary)]">
+              Connect the recipient wallet to load your allocation for this campaign.
+            </p>
+          ) : null}
+
+          {!active && isSupabaseConfigured() && submittedCampaign && address && supabaseLoading ? (
+            <ClaimLookupSkeleton />
+          ) : null}
+
+          {!active && !isSupabaseConfigured() && submittedCampaign ? (
+            <div className="claim-hub-manifest-fallback">
+              {manifestLoading ? (
+                <ClaimLookupSkeleton />
+              ) : manifest ? (
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  Campaign file loaded · {manifest.claims.length} allocations
+                  {manifest.token ? ` · ${manifest.token}` : ''}
                 </p>
-              ) : null}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button disabled={!draftCampaign} onClick={onFindAllocation}>
-                  Find my allocation
-                </Button>
-              </div>
-              {campaignTokenSymbol ? (
-                <CampaignTokenFromDb tokenSymbol={campaignTokenSymbol} />
-              ) : null}
-
-              {submittedCampaign && !isConnected ? (
-                <p className="mt-3 text-sm text-[var(--color-text-tertiary)]">
-                  Connect the recipient wallet to load your allocation for this campaign.
-                </p>
-              ) : null}
-
-              {isSupabaseConfigured() && submittedCampaign && address && supabaseLoading ? (
-                <div className="mt-4">
-                  <ClaimLookupSkeleton />
-                </div>
-              ) : null}
-
-              {submittedCampaign &&
-              manifestError &&
-              !supabaseLoading &&
-              (isSupabaseConfigured() ? Boolean(address) : true) ? (
-                <div className="confidrop-callout confidrop-callout--error mt-4">
-                  <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-                    No allocation found
+              ) : (
+                <>
+                  <p className="text-sm text-[var(--color-text-secondary)]">
+                    No online registry — upload the campaign manifest (.json) your admin shared.
                   </p>
-                  <p className="mt-1 text-sm text-[var(--color-error)]">{manifestError}</p>
-                </div>
-              ) : null}
-
-              {!isSupabaseConfigured() && submittedCampaign ? (
-                <div className="mt-6 border-t border-[var(--glass-ring)] pt-5">
-                  {manifestLoading ? (
-                    <ClaimLookupSkeleton />
-                  ) : manifest ? (
-                    <p className="text-sm text-[var(--color-text-secondary)]">
-                      Campaign file loaded · {manifest.claims.length} allocations
-                      {manifest.token ? ` · ${manifest.token}` : ''}
-                    </p>
-                  ) : (
-                    <>
-                      <p className="text-sm text-[var(--color-text-secondary)]">
-                        No online registry — upload the campaign manifest (.json) your admin shared.
-                      </p>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="application/json,.json"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) void onManifestFile(file);
-                        }}
-                      />
-                      <Button
-                        className="mt-3"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        Upload campaign manifest
-                      </Button>
-                    </>
-                  )}
-                </div>
-              ) : null}
-            </WizardSection>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void onManifestFile(file);
+                    }}
+                  />
+                  <Button
+                    className="mt-3"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Upload campaign manifest
+                  </Button>
+                </>
+              )}
+            </div>
           ) : null}
 
           {!active && isSupabaseConfigured() && address && !supabaseLoading && supabaseRows.length > 1 ? (
@@ -870,15 +781,14 @@ export function AirdropClaimPanel() {
               title="Your campaigns"
               description="Select a campaign to claim. Amounts stay encrypted until you reveal."
             >
-              <div className="confidrop-card-list">
-                {supabaseRows.map((row) => (
-                  <CampaignClaimCard
-                    key={`${row.airdropAddress}-${row.payload.encryptedInput.handle}`}
-                    row={row}
-                    onSelect={() => loadFromSupabaseRow(row)}
-                  />
-                ))}
-              </div>
+              <ClaimCampaignTable
+                rows={supabaseRows.map((row) => ({
+                  id: `${row.airdropAddress}-${row.payload.encryptedInput.handle}`,
+                  campaignId: row.airdropAddress,
+                  tokenSymbol: row.tokenSymbol,
+                  onSelect: () => loadFromSupabaseRow(row),
+                }))}
+              />
             </WizardSection>
           ) : null}
 
@@ -886,20 +796,6 @@ export function AirdropClaimPanel() {
             <p className="text-sm text-[var(--color-text-tertiary)]">
               Connect the wallet that was allocated tokens to continue.
             </p>
-          ) : null}
-
-          {!active && savedClaims.length > 0 && !submittedCampaign ? (
-            <WizardSection title="Saved claims in this browser">
-              <div className="confidrop-card-list">
-                {savedClaims.map((record) => (
-                  <PendingClaimCard
-                    key={`${record.airdropAddress}-${record.encryptedInput.handle}`}
-                    record={record}
-                    onSelect={() => loadClaim(record.airdropAddress, record, 'saved')}
-                  />
-                ))}
-              </div>
-            </WizardSection>
           ) : null}
 
           {lookupDismissed && !active && submittedCampaign ? (
@@ -933,6 +829,16 @@ export function AirdropClaimPanel() {
               campaignTokenSymbol={campaignTokenSymbol ?? active.tokenSymbol}
               onDismiss={dismissActiveClaim}
             />
+          ) : showAirdropCampaignIneligible && address ? (
+            <ClaimNotEligibleCard
+              variant="airdrop-campaign"
+              walletAddress={address}
+              campaignId={submittedCampaign ?? undefined}
+              tokenSymbol={campaignTokenSymbol}
+              detail={manifestError ?? undefined}
+            />
+          ) : showAirdropWalletIneligible && address ? (
+            <ClaimNotEligibleCard variant="airdrop-empty" walletAddress={address} />
           ) : (
             <div className="mt-8 grid gap-4 sm:grid-cols-3">
               <StepCard
@@ -940,7 +846,7 @@ export function AirdropClaimPanel() {
                 title="Connect wallet"
                 subtitle="Match allocation"
                 active={!isConnected}
-                done={Boolean(active) || (Boolean(submittedCampaign) && Boolean(address))}
+                done={Boolean(address)}
               />
               <StepCard step={2} title="Reveal amount" subtitle="Optional decrypt" />
               <StepCard step={3} title="Claim" subtitle="Receive tokens" />

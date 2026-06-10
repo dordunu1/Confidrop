@@ -292,7 +292,7 @@ export function UnshieldPage() {
         </div>
         <img
           className="app-illustrated-hero__image"
-          src="/illustrations/confidrop-shield-unshield-token.png"
+          src="/illustrations/confidrop-shield-unshield-token.webp"
           alt=""
           aria-hidden="true"
         />

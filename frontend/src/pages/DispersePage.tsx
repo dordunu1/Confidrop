@@ -301,7 +301,7 @@ export function DispersePage() {
         </div>
         <img
           className="app-illustrated-hero__image"
-          src="/illustrations/confidrop-landing-sealed-token-drop.png"
+          src="/illustrations/confidrop-landing-sealed-token-drop.webp"
           alt=""
           aria-hidden="true"
         />

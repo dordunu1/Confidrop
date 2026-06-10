@@ -81,7 +81,7 @@ const FLOW_CARDS = [
     body: 'Fund a clone, issue encrypted claim authorizations, and share one polished claim link.',
     action: 'Open airdrop wizard',
     onClick: 'airdrop',
-    illustration: '/illustrations/confidrop-airdrop-token-gift.png',
+    illustration: '/illustrations/confidrop-airdrop-token-gift.webp',
   },
   {
     icon: Sent02Icon,
@@ -89,7 +89,7 @@ const FLOW_CARDS = [
     body: 'Send encrypted cToken payouts to many wallets without broadcasting payment sizes.',
     action: 'Open disperse',
     onClick: 'disperse',
-    illustration: '/illustrations/confidrop-landing-sealed-token-drop.png',
+    illustration: '/illustrations/confidrop-landing-sealed-token-drop.webp',
   },
   {
     icon: TimeScheduleIcon,
@@ -97,7 +97,7 @@ const FLOW_CARDS = [
     body: 'Create team or investor schedules where unlock amounts stay confidential by default.',
     action: 'Open vesting',
     onClick: 'vesting',
-    illustration: '/illustrations/confidrop-vesting-unlock-timeline.png',
+    illustration: '/illustrations/confidrop-vesting-unlock-timeline.webp',
   },
   {
     icon: Tick02Icon,
@@ -105,7 +105,7 @@ const FLOW_CARDS = [
     body: 'Let each recipient connect, verify, decrypt their own amount, and claim in one flow.',
     action: 'Claim as recipient',
     onClick: 'claim',
-    illustration: '/illustrations/confidrop-claim-wallet-sealed-token.png',
+    illustration: '/illustrations/confidrop-claim-wallet-sealed-token.webp',
   },
 ] as const;
 

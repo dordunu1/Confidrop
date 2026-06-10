@@ -475,7 +475,7 @@ export function VestingPage() {
         </div>
         <img
           className="app-illustrated-hero__image"
-          src="/illustrations/confidrop-vesting-unlock-timeline.png"
+          src="/illustrations/confidrop-vesting-unlock-timeline.webp"
           alt=""
           aria-hidden="true"
         />

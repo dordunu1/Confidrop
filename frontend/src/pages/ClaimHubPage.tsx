@@ -64,7 +64,7 @@ export function ClaimHubPage() {
         </div>
         <img
           className="app-illustrated-hero__image"
-          src="/illustrations/confidrop-claim-wallet-sealed-token.png"
+          src="/illustrations/confidrop-claim-wallet-sealed-token.webp"
           alt=""
           aria-hidden="true"
         />

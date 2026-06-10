@@ -468,7 +468,7 @@ export function AirdropPage() {
         </div>
         <img
           className="app-illustrated-hero__image"
-          src="/illustrations/confidrop-airdrop-token-gift.png"
+          src="/illustrations/confidrop-airdrop-token-gift.webp"
           alt=""
           aria-hidden="true"
         />

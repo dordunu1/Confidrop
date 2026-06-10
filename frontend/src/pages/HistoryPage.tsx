@@ -147,7 +147,7 @@ export function HistoryPage() {
         </div>
         <img
           className="app-illustrated-hero__image"
-          src="/illustrations/confidrop-history-encrypted-ledger.png"
+          src="/illustrations/confidrop-history-encrypted-ledger.webp"
           alt=""
           aria-hidden="true"
         />

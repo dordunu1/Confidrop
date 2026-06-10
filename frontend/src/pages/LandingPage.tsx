@@ -81,6 +81,7 @@ const FLOW_CARDS = [
     body: 'Fund a clone, issue encrypted claim authorizations, and share one polished claim link.',
     action: 'Open airdrop wizard',
     onClick: 'airdrop',
+    illustration: '/illustrations/confidrop-airdrop-token-gift.png',
   },
   {
     icon: Sent02Icon,
@@ -88,6 +89,7 @@ const FLOW_CARDS = [
     body: 'Send encrypted cToken payouts to many wallets without broadcasting payment sizes.',
     action: 'Open disperse',
     onClick: 'disperse',
+    illustration: '/illustrations/confidrop-landing-sealed-token-drop.png',
   },
   {
     icon: TimeScheduleIcon,
@@ -95,6 +97,7 @@ const FLOW_CARDS = [
     body: 'Create team or investor schedules where unlock amounts stay confidential by default.',
     action: 'Open vesting',
     onClick: 'vesting',
+    illustration: '/illustrations/confidrop-vesting-unlock-timeline.png',
   },
   {
     icon: Tick02Icon,
@@ -102,6 +105,7 @@ const FLOW_CARDS = [
     body: 'Let each recipient connect, verify, decrypt their own amount, and claim in one flow.',
     action: 'Claim as recipient',
     onClick: 'claim',
+    illustration: '/illustrations/confidrop-claim-wallet-sealed-token.png',
   },
 ] as const;
 
@@ -191,12 +195,6 @@ export function LandingPage() {
 
       <main className="mx-auto max-w-[96rem] px-4 pb-20 sm:px-6 lg:px-8">
         <section className="landing-hero landing-reveal landing-reveal--hero">
-          <div className="landing-orbit-field" aria-hidden>
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
           <div className="landing-hero__copy">
             <p className="landing-kicker">TokenOps SDK / Zama Protocol / ERC-7984</p>
             <h1>Private token distributions that look as serious as the treasury behind them.</h1>
@@ -436,6 +434,13 @@ export function LandingPage() {
                     {flow.action}
                     <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
                   </button>
+                  <img
+                    className="landing-flow-card__illus"
+                    src={flow.illustration}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                  />
                 </article>
               );
             })}

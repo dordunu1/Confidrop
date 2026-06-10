@@ -280,10 +280,23 @@ export function UnshieldPage() {
 
   return (
     <div className={FLOW_PAGE_CLASS}>
-      <h1 className="text-3xl font-semibold">Unshield tokens</h1>
-      <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-        Burn confidential tokens and receive public ERC-20 back.
-      </p>
+      <section className="hero-gradient app-illustrated-hero app-illustrated-hero--shield">
+        <div className="app-illustrated-hero__copy">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
+            Token privacy
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold">Unshield tokens</h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
+            Burn confidential tokens and receive public ERC-20 back.
+          </p>
+        </div>
+        <img
+          className="app-illustrated-hero__image"
+          src="/illustrations/confidrop-shield-unshield-token.png"
+          alt=""
+          aria-hidden="true"
+        />
+      </section>
 
       <WalletGate>
         <SepoliaGate>

@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import type { RegistryPairRow } from '@/lib/registryConfig';
 import { CONFIDENTIAL_DECIMALS } from '@/lib/tokenDecimals';
 import { formatBalanceDisplay } from '@/lib/formatBalance';
 import { shieldedLabel } from '@/lib/tokenLabels';
-import { PAIR_QUERY_KEY } from '@/lib/pairSelection';
 import { Button } from '@/components/ui/Button';
 
 type Props = {
@@ -46,24 +44,16 @@ export function ConfidentialBalanceCard({
         </p>
         <p className="mt-1 text-xs text-[var(--color-text-tertiary)]">{hint}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          size="sm"
-          variant="secondary"
-          loading={isBusy}
-          loadingText="Decrypting…"
-          disabled={!isConnected || !pair.confidential}
-          onClick={onToggleDecrypt}
-        >
-          {revealed ? 'Hide balance' : 'Decrypt balance'}
-        </Button>
-        <Link
-          to={`/shield?${PAIR_QUERY_KEY}=${pair.confidential}`}
-          className="confidrop-link-btn shrink-0"
-        >
-          Shield public tokens →
-        </Link>
-      </div>
+      <Button
+        size="sm"
+        variant="secondary"
+        loading={isBusy}
+        loadingText="Decrypting…"
+        disabled={!isConnected || !pair.confidential}
+        onClick={onToggleDecrypt}
+      >
+        {revealed ? 'Hide balance' : 'Decrypt balance'}
+      </Button>
     </div>
   );
 }

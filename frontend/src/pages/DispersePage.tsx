@@ -289,10 +289,23 @@ export function DispersePage() {
 
   return (
     <div className={FLOW_PAGE_CLASS}>
-      <h1 className="text-3xl font-semibold">Confidential disperse</h1>
-      <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-        Bulk payout any Sepolia confidential token — amounts stay encrypted on-chain.
-      </p>
+      <section className="hero-gradient app-illustrated-hero app-illustrated-hero--disperse">
+        <div className="app-illustrated-hero__copy">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
+            Bulk payouts
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold">Confidential disperse</h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
+            Bulk payout any Sepolia confidential token — amounts stay encrypted on-chain.
+          </p>
+        </div>
+        <img
+          className="app-illustrated-hero__image"
+          src="/illustrations/confidrop-landing-sealed-token-drop.png"
+          alt=""
+          aria-hidden="true"
+        />
+      </section>
 
       <TokenPairToolbar
         description="Pick the ERC-7984 token to disperse. Decrypt your balance before confirming — payout must fit within what you hold."

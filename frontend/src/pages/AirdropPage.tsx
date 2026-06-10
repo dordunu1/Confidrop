@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { Tap02Icon } from '@hugeicons/core-free-icons';
 import type { Address } from 'viem';
 import { useAccount, usePublicClient } from 'wagmi';
 import toast from 'react-hot-toast';
@@ -52,7 +50,6 @@ import { Input } from '@/components/ui/Input';
 import { RecipientListEditor } from '@/components/recipients/RecipientListEditor';
 import { TokenPairToolbar } from '@/components/tokens/TokenPairToolbar';
 import { useSelectedPair } from '@/hooks/useSelectedPair';
-import { SEPOLIA_CTOKEN_FAUCET_URL } from '@/lib/externalLinks';
 import {
   getIssueApiMinRecipients,
   getIssueJobStatus,
@@ -459,10 +456,23 @@ export function AirdropPage() {
 
   return (
     <div className={FLOW_PAGE_CLASS}>
-      <h1 className="text-3xl font-semibold">Confidential airdrop</h1>
-      <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-        Launch an EIP-712 gated airdrop with encrypted allocations on any Sepolia confidential token.
-      </p>
+      <section className="hero-gradient app-illustrated-hero app-illustrated-hero--airdrop">
+        <div className="app-illustrated-hero__copy">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
+            Campaign builder
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold">Confidential airdrop</h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
+            Launch an EIP-712 gated airdrop with encrypted allocations on any Sepolia confidential token.
+          </p>
+        </div>
+        <img
+          className="app-illustrated-hero__image"
+          src="/illustrations/confidrop-airdrop-token-gift.png"
+          alt=""
+          aria-hidden="true"
+        />
+      </section>
 
       <TokenPairToolbar
         description="Pick the ERC-7984 token to fund and distribute. Decrypt your balance before funding or issuing."
@@ -882,27 +892,6 @@ export function AirdropPage() {
           )}
         </SepoliaGate>
       </WalletGate>
-
-      <a
-        href={SEPOLIA_CTOKEN_FAUCET_URL}
-        target="_blank"
-        rel="noreferrer"
-        className="confidrop-card-btn glass-panel--interactive mt-10 gap-3 px-4 py-4 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-      >
-        <HugeiconsIcon
-          icon={Tap02Icon}
-          size={28}
-          className="shrink-0 text-[var(--color-primary)]"
-        />
-        <span>
-          <span className="block font-semibold text-[var(--color-text-primary)]">
-            Sepolia cToken faucet
-          </span>
-          <span className="mt-0.5 block text-xs">
-            Get test confidential tokens, then shield before funding your campaign.
-          </span>
-        </span>
-      </a>
     </div>
   );
 }

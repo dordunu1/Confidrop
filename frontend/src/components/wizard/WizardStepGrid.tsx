@@ -49,11 +49,11 @@ export function WizardSection({
     <section className="confidrop-section">
       <h2 className="text-lg font-semibold">{title}</h2>
       {description ? (
-        <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+        <p className="mt-3 text-sm leading-relaxed text-[var(--color-text-secondary)]">
           {description}
         </p>
       ) : null}
-      <div className="mt-5">{children}</div>
+      <div className="mt-7 flex flex-col gap-7">{children}</div>
     </section>
   );
 }

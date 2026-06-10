@@ -51,15 +51,23 @@ export function ClaimHubPage() {
 
   return (
     <div className={CLAIM_HUB_PAGE_CLASS}>
-      <section className="hero-gradient p-6 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
-          Recipients
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Claim confidential tokens</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
-          Connect the wallet that received an allocation. Pick a claim type, search by campaign ID,
-          or choose from eligible campaigns below.
-        </p>
+      <section className="hero-gradient app-illustrated-hero app-illustrated-hero--claim">
+        <div className="app-illustrated-hero__copy">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
+            Recipients
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Claim confidential tokens</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
+            Connect the wallet that received an allocation. Pick a claim type, search by campaign ID,
+            or choose from eligible campaigns below.
+          </p>
+        </div>
+        <img
+          className="app-illustrated-hero__image"
+          src="/illustrations/confidrop-claim-wallet-sealed-token.png"
+          alt=""
+          aria-hidden="true"
+        />
       </section>
 
       <ClaimHubToolbar

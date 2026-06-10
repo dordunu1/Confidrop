@@ -133,16 +133,24 @@ export function HistoryPage() {
 
   return (
     <div className={HISTORY_PAGE_CLASS}>
-      <section className="hero-gradient p-6 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
-          Activity
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold">History</h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
-          {hasAdminActivity
-            ? 'Claims you received as a recipient, and airdrops, vesting, or disperses you created. Amounts stay encrypted until you reveal them with your wallet.'
-            : 'Successful airdrop and vesting claims for this wallet. Amounts stay encrypted until you reveal them with your wallet.'}
-        </p>
+      <section className="hero-gradient app-illustrated-hero app-illustrated-hero--history">
+        <div className="app-illustrated-hero__copy">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
+            Activity
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold">History</h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
+            {hasAdminActivity
+              ? 'Claims you received as a recipient, and airdrops, vesting, or disperses you created. Amounts stay encrypted until you reveal them with your wallet.'
+              : 'Successful airdrop and vesting claims for this wallet. Amounts stay encrypted until you reveal them with your wallet.'}
+          </p>
+        </div>
+        <img
+          className="app-illustrated-hero__image"
+          src="/illustrations/confidrop-history-encrypted-ledger.png"
+          alt=""
+          aria-hidden="true"
+        />
       </section>
 
       <WalletGate>

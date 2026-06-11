@@ -10,6 +10,7 @@ import {
   ViewOffIcon,
 } from '@hugeicons/core-free-icons';
 import { RolePickerModal } from '@/components/layout/RolePickerModal';
+import { LandingAdminPreview } from '@/components/landing/LandingAdminPreview';
 import { Button } from '@/components/ui/Button';
 import { homePathForRole } from '@/lib/appRole';
 import { useAppRole } from '@/providers/AppRoleProvider';
@@ -230,41 +231,7 @@ export function LandingPage() {
           </div>
 
           <div className="landing-hero__visual" aria-hidden>
-            <div className="landing-cockpit">
-              <div className="landing-cockpit__topbar">
-                <span className="landing-signal landing-signal--live" />
-                <span>Confidential campaign cockpit</span>
-                <span className="ml-auto">Sepolia</span>
-              </div>
-              <div className="landing-cockpit__amount">
-                <span>Allocation privacy</span>
-                <strong>•••••• cUSDC</strong>
-              </div>
-              <div className="landing-cockpit__grid">
-                <div className="landing-mini-card landing-mini-card--accent">
-                  <span>Factory</span>
-                  <strong>operator approved</strong>
-                </div>
-                <div className="landing-mini-card">
-                  <span>Claims</span>
-                  <strong>backend issuing</strong>
-                </div>
-                <div className="landing-mini-card">
-                  <span>Recipients</span>
-                  <strong>encrypted handles</strong>
-                </div>
-              </div>
-              <div className="landing-recipient-stack">
-                {['0x5c43...6d7129', '0x9d297f...EE195a', '0xE0C9c6...9AB26E'].map(
-                  (address, index) => (
-                    <div key={address} className="landing-recipient-row">
-                      <span>{address}</span>
-                      <span>{index === 0 ? 'decryptable' : 'sealed'}</span>
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
+            <LandingAdminPreview />
           </div>
         </section>
 

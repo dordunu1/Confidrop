@@ -91,8 +91,8 @@ export function LandingAdminPreview() {
                 key={item.label}
                 className={item.active ? 'landing-admin-preview__nav-item landing-admin-preview__nav-item--active' : 'landing-admin-preview__nav-item'}
               >
-                <HugeiconsIcon icon={item.icon} size={16} />
-                {item.label}
+                <HugeiconsIcon icon={item.icon} size={16} className="landing-admin-preview__nav-icon" />
+                <span className="landing-admin-preview__nav-label">{item.label}</span>
               </span>
             ))}
           </nav>

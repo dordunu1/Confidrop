@@ -194,7 +194,9 @@ export function LandingPage() {
         </Button>
       </header>
 
-      <main className="mx-auto max-w-[96rem] px-4 pb-20 sm:px-6 lg:px-8">
+      <main className="landing-main">
+        <div className="landing-zone landing-zone--intro">
+          <div className="landing-zone__inner">
         <section className="landing-hero landing-reveal landing-reveal--hero">
           <div className="landing-hero__copy">
             <p className="landing-kicker">TokenOps SDK / Zama Protocol / ERC-7984</p>
@@ -246,7 +248,11 @@ export function LandingPage() {
             </div>
           ))}
         </section>
+          </div>
+        </div>
 
+        <div className="landing-zone landing-zone--story">
+          <div className="landing-zone__inner">
         <section className="landing-allocation-map landing-reveal" aria-label="Private allocation flow">
           <div className="landing-section__header">
             <p className="landing-kicker">Allocation map</p>
@@ -324,7 +330,11 @@ export function LandingPage() {
             </li>
           </ul>
         </section>
+          </div>
+        </div>
 
+        <div className="landing-zone landing-zone--workflows">
+          <div className="landing-zone__inner">
         <section
           className="landing-before-after landing-section landing-reveal"
           aria-label="Before and after ConfiDrop"
@@ -431,7 +441,11 @@ export function LandingPage() {
             ))}
           </ol>
         </section>
+          </div>
+        </div>
 
+        <div className="landing-zone landing-zone--close">
+          <div className="landing-zone__inner">
         <section className="landing-final-cta landing-reveal">
           <div className="landing-final-cta__watermark" aria-hidden="true">
             <HugeiconsIcon icon={Shield01Icon} size={240} />
@@ -454,8 +468,12 @@ export function LandingPage() {
 
         <footer className="landing-mega-footer landing-reveal" aria-label="ConfiDrop footer wordmark">
           <p>Confidential distributions, sealed by design.</p>
-          <strong>CONFIDROP</strong>
+          <div className="landing-mega-footer__wordmark" aria-hidden="true">
+            <strong>CONFIDROP</strong>
+          </div>
         </footer>
+          </div>
+        </div>
       </main>
     </div>
   );

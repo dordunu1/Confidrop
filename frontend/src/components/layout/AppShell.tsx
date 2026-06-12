@@ -58,7 +58,7 @@ function navForRole(role: AppRole | null): NavItem[] {
 
 function roleLabel(role: AppRole | null): string {
   if (role === 'recipient') return 'Recipient';
-  if (role === 'issuer') return 'Admin mode';
+  if (role === 'issuer') return 'Admin';
   return 'ConfiDrop';
 }
 
@@ -84,7 +84,7 @@ function SidebarNav({
 
   return (
     <>
-      <div className="flex items-start justify-between gap-2 border-b border-[var(--color-border-light)] px-5 py-5">
+      <div className="app-shell-brand-bar">
         <Link to="/" onClick={onNavigate} className="sidebar-brand min-w-0">
           <span className="landing-brand__mark sidebar-brand__mark">C</span>
           <span className="min-w-0">
@@ -185,7 +185,7 @@ export function AppShell() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-hidden">
-          <header className="app-topbar-glass sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border-light)] px-4 py-3">
+          <header className="app-topbar-glass app-shell-topbar sticky top-0 z-30">
             <div className="flex items-center gap-2 lg:hidden">
               <button
                 type="button"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Address } from 'viem';
 import { useAccount } from 'wagmi';
@@ -39,6 +39,12 @@ import { SepoliaGate } from '@/components/wizard/SepoliaGate';
 import { ZamaGate } from '@/components/wizard/ZamaGate';
 import { ClaimLookupSkeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
+import {
+  HISTORY_PAGE_SIZE,
+  paginateSlice,
+  TablePagination,
+  totalPagesFor,
+} from '@/components/ui/TablePagination';
 
 const HISTORY_PAGE_CLASS = 'mx-auto w-full max-w-6xl';
 const HISTORY_TABLE_CLASS = 'w-full min-w-[800px] border-collapse text-left text-sm';
@@ -98,6 +104,10 @@ export function HistoryPage() {
   const [adminVestings, setAdminVestings] = useState<AdminVestingSchedule[]>([]);
   const [adminDisperses, setAdminDisperses] = useState<AdminDisperseRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [claimsPage, setClaimsPage] = useState(1);
+  const [campaignsPage, setCampaignsPage] = useState(1);
+  const [vestingsPage, setVestingsPage] = useState(1);
+  const [dispersesPage, setDispersesPage] = useState(1);
 
   const load = useCallback(async () => {
     if (!address || !isSupabaseConfigured()) {
@@ -127,6 +137,46 @@ export function HistoryPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    setClaimsPage(1);
+    setCampaignsPage(1);
+    setVestingsPage(1);
+    setDispersesPage(1);
+  }, [address]);
+
+  useEffect(() => {
+    setClaimsPage((page) => Math.min(page, totalPagesFor(claimRows.length, HISTORY_PAGE_SIZE)));
+  }, [claimRows.length]);
+
+  useEffect(() => {
+    setCampaignsPage((page) => Math.min(page, totalPagesFor(adminCampaigns.length, HISTORY_PAGE_SIZE)));
+  }, [adminCampaigns.length]);
+
+  useEffect(() => {
+    setVestingsPage((page) => Math.min(page, totalPagesFor(adminVestings.length, HISTORY_PAGE_SIZE)));
+  }, [adminVestings.length]);
+
+  useEffect(() => {
+    setDispersesPage((page) => Math.min(page, totalPagesFor(adminDisperses.length, HISTORY_PAGE_SIZE)));
+  }, [adminDisperses.length]);
+
+  const paginatedClaimRows = useMemo(
+    () => paginateSlice(claimRows, claimsPage, HISTORY_PAGE_SIZE),
+    [claimRows, claimsPage],
+  );
+  const paginatedCampaigns = useMemo(
+    () => paginateSlice(adminCampaigns, campaignsPage, HISTORY_PAGE_SIZE),
+    [adminCampaigns, campaignsPage],
+  );
+  const paginatedVestings = useMemo(
+    () => paginateSlice(adminVestings, vestingsPage, HISTORY_PAGE_SIZE),
+    [adminVestings, vestingsPage],
+  );
+  const paginatedDisperses = useMemo(
+    () => paginateSlice(adminDisperses, dispersesPage, HISTORY_PAGE_SIZE),
+    [adminDisperses, dispersesPage],
+  );
 
   const hasAdminActivity =
     adminCampaigns.length > 0 || adminVestings.length > 0 || adminDisperses.length > 0;
@@ -195,7 +245,7 @@ export function HistoryPage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {claimRows.map((row) => (
+                          {paginatedClaimRows.map((row) => (
                             <tr
                               key={row.id}
                               className="border-b border-[var(--color-border-light)] last:border-b-0"
@@ -233,6 +283,12 @@ export function HistoryPage() {
                           ))}
                         </tbody>
                       </table>
+                      <TablePagination
+                        page={claimsPage}
+                        totalItems={claimRows.length}
+                        pageSize={HISTORY_PAGE_SIZE}
+                        onPageChange={setClaimsPage}
+                      />
                     </div>
                   )}
                 </section>
@@ -258,7 +314,7 @@ export function HistoryPage() {
                               </tr>
                             </thead>
                             <tbody>
-                              {adminCampaigns.map((row) => (
+                              {paginatedCampaigns.map((row) => (
                                 <tr
                                   key={row.airdropAddress}
                                   className="border-b border-[var(--color-border-light)] last:border-b-0"
@@ -285,6 +341,12 @@ export function HistoryPage() {
                               ))}
                             </tbody>
                           </table>
+                          <TablePagination
+                            page={campaignsPage}
+                            totalItems={adminCampaigns.length}
+                            pageSize={HISTORY_PAGE_SIZE}
+                            onPageChange={setCampaignsPage}
+                          />
                         </div>
                       ) : null}
 
@@ -303,7 +365,7 @@ export function HistoryPage() {
                               </tr>
                             </thead>
                             <tbody>
-                              {adminVestings.map((row) => (
+                              {paginatedVestings.map((row) => (
                                 <tr
                                   key={`${row.managerAddress}-${row.vestingId}`}
                                   className="border-b border-[var(--color-border-light)] last:border-b-0"
@@ -340,6 +402,12 @@ export function HistoryPage() {
                               ))}
                             </tbody>
                           </table>
+                          <TablePagination
+                            page={vestingsPage}
+                            totalItems={adminVestings.length}
+                            pageSize={HISTORY_PAGE_SIZE}
+                            onPageChange={setVestingsPage}
+                          />
                         </div>
                       ) : null}
 
@@ -357,7 +425,7 @@ export function HistoryPage() {
                               </tr>
                             </thead>
                             <tbody>
-                              {adminDisperses.map((row) => (
+                              {paginatedDisperses.map((row) => (
                                 <tr
                                   key={row.txHash}
                                   className="border-b border-[var(--color-border-light)] last:border-b-0"
@@ -408,6 +476,12 @@ export function HistoryPage() {
                               ))}
                             </tbody>
                           </table>
+                          <TablePagination
+                            page={dispersesPage}
+                            totalItems={adminDisperses.length}
+                            pageSize={HISTORY_PAGE_SIZE}
+                            onPageChange={setDispersesPage}
+                          />
                         </div>
                       ) : null}
                     </div>

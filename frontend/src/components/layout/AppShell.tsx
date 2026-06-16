@@ -14,6 +14,7 @@ import {
   Tap02Icon,
   TimeScheduleIcon,
   TransactionHistoryIcon,
+  ReverseWithdrawal01Icon,
 } from '@hugeicons/core-free-icons';
 import { SEPOLIA_CTOKEN_FAUCET_URL } from '@/lib/externalLinks';
 import type { AppRole } from '@/lib/appRole';
@@ -42,6 +43,7 @@ const ISSUER_NAV: NavItem[] = [
   { to: '/disperse', label: 'Disperse', icon: Sent02Icon },
   { to: '/vesting', label: 'Vesting', icon: TimeScheduleIcon },
   { to: '/history', label: 'History', icon: TransactionHistoryIcon },
+  { to: '/withdraw', label: 'Withdraw', icon: ReverseWithdrawal01Icon },
   ...RECIPIENT_TOOLS_NAV,
 ];
 

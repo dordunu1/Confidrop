@@ -6,6 +6,7 @@ import { AirdropPage } from './pages/AirdropPage';
 import { DispersePage } from './pages/DispersePage';
 import { ClaimHubPage } from './pages/ClaimHubPage';
 import { HistoryPage } from './pages/HistoryPage';
+import { WithdrawPage } from './pages/WithdrawPage';
 import { ShieldPage } from './pages/ShieldPage';
 import { UnshieldPage } from './pages/UnshieldPage';
 import { DecryptPage } from './pages/DecryptPage';
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="/disperse" element={<DispersePage />} />
             <Route path="/claim" element={<ClaimHubPage />} />
             <Route path="/history" element={<HistoryPage />} />
+            <Route path="/withdraw" element={<WithdrawPage />} />
             <Route path="/shield" element={<ShieldPage />} />
             <Route path="/unshield" element={<UnshieldPage />} />
             <Route path="/decrypt" element={<DecryptPage />} />

@@ -212,7 +212,8 @@ flowchart LR
 | **Vesting** | Yes | Schedule saved for recipient lookup |
 | **Disperse** | No | One-shot on-chain; not stored in registry |
 | **Claim** | Read | Reveal encrypted amount, then `claim()` |
-| **History** | Read | Claims received + campaigns you created; recover unclaimed airdrop funds after claim window |
+| **History** | Read | Claims received + campaigns you created |
+| **Withdraw** | Admin | Recover unclaimed airdrop tokens after claim window (issuer only) |
 
 ---
 
@@ -227,7 +228,7 @@ ConfiDrop is a UI on top of **TokenOps** contracts and the **Zama FHE relayer**.
 3. **Add recipients** — Paste a CSV of wallet addresses and amounts.
 4. **Issue claims** — Contracting server encrypts each allocation (FHE, bound to recipient wallet) and signs EIP-712 with the **claim admin key** (any recipient count).
 5. **Publish & share** — Encrypted handles + signatures go to Supabase (no cleartext amounts). You share one link: `/claim?airdrop=0x…`.
-6. **Recover (optional)** — After the claim window ends, use **History → Recover unclaimed airdrop funds**. The contracting server calls `withdraw()` with the claim admin key and sends remaining tokens to your connected operator wallet.
+6. **Withdraw (optional)** — After the claim window ends, open **Withdraw** in the sidebar to pull remaining tokens to your connected wallet.
 
 ### Confidential airdrop (recipient)
 

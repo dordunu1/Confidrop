@@ -26,7 +26,6 @@ import {
 import { listAdminDisperses, type AdminDisperseRow } from '@/lib/supabase/disperseRepository';
 import { shortenAddress } from '@/lib/utils';
 import { AdminCreatedActivitySection } from '@/components/history/AdminCreatedActivitySection';
-import { AdminAirdropRecoverySection } from '@/components/history/AdminAirdropRecoverySection';
 import { ActivityTokenCell } from '@/components/history/ActivityTokenCell';
 import { ActivityTypeCell } from '@/components/history/ActivityTypeCell';
 import { useDecryptHandle } from '@/hooks/useDecryptHandle';
@@ -277,11 +276,6 @@ export function HistoryPage() {
                     onPageChange={setAdminCreatedPage}
                   />
                 ) : null}
-
-                <AdminAirdropRecoverySection
-                  campaigns={adminCampaigns}
-                  operatorAddress={address}
-                />
               </div>
             )}
           </ZamaGate>

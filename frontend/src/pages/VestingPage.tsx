@@ -252,6 +252,7 @@ export function VestingPage() {
     entries: Array<{
       vestingId: `0x${string}`;
       recipient: Address;
+      totalAmount?: bigint;
       meta?: ReturnType<typeof publishMetaFromBatchRow>;
     }>,
     batchId?: string,
@@ -268,6 +269,7 @@ export function VestingPage() {
           tokenSymbol: selected?.symbol,
           adminAddress: address,
           batchId,
+          totalAmount: entry.totalAmount,
           memberName: entry.meta?.memberName,
           memberRole: entry.meta?.memberRole,
           startTimestamp: entry.meta?.startTimestamp,
@@ -358,6 +360,7 @@ export function VestingPage() {
             recipient: recipientInput as Address,
             tokenSymbol: selected?.symbol,
             adminAddress: address,
+            totalAmount: parsedAmount,
             ...publishMetaFromSingle({
               memberName,
               memberRole,
@@ -432,6 +435,7 @@ export function VestingPage() {
       const publishEntries = allIds.map((vestingId, i) => ({
         vestingId,
         recipient: allRecipients[i]!,
+        totalAmount: rowsForSubmit[i]?.amount,
         meta: publishMetaFromBatchRow(rowsForSubmit[i]!, scheduleDefaults.startTimestamp),
       }));
       const batchId = crypto.randomUUID();

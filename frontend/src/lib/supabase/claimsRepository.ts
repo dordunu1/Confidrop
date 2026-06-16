@@ -145,11 +145,37 @@ export type PublishClaimInput = {
   signature: ClaimPayload['signature'];
 };
 
+export async function recordCampaignFund(params: {
+  airdropAddress: Address;
+  fundAmount: bigint;
+  chainId?: number;
+  tokenSymbol?: string;
+  adminAddress?: Address;
+}): Promise<void> {
+  const supabase = getSupabaseClient();
+  const publishKey = getSupabasePublishKey();
+  if (!supabase || !publishKey) {
+    throw new Error('Claim registry publish is not configured.');
+  }
+
+  const { error } = await supabase.rpc('confidrop_record_campaign_fund', {
+    p_publish_key: publishKey,
+    p_airdrop_address: params.airdropAddress,
+    p_chain_id: params.chainId ?? SEPOLIA_CHAIN_ID,
+    p_token_symbol: params.tokenSymbol ?? null,
+    p_admin_address: params.adminAddress ?? null,
+    p_fund_amount: params.fundAmount.toString(),
+  });
+
+  if (error) throw new Error(error.message);
+}
+
 export async function publishCampaignClaims(params: {
   airdropAddress: Address;
   chainId?: number;
   tokenSymbol?: string;
   adminAddress?: Address;
+  fundAmount?: bigint;
   claims: PublishClaimInput[];
 }): Promise<number> {
   const supabase = getSupabaseClient();
@@ -171,6 +197,7 @@ export async function publishCampaignClaims(params: {
     p_token_symbol: params.tokenSymbol ?? null,
     p_claims: payload,
     p_admin_address: params.adminAddress ?? null,
+    p_fund_amount: params.fundAmount?.toString() ?? null,
   });
 
   if (error) {

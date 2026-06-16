@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { Address } from 'viem';
 import { useAccount } from 'wagmi';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -24,15 +23,11 @@ import {
   type AdminAirdropCampaign,
   type AdminVestingSchedule,
 } from '@/lib/supabase/adminRepository';
-import {
-  listAdminDisperses,
-  type AdminDisperseRow,
-} from '@/lib/supabase/disperseRepository';
+import { listAdminDisperses, type AdminDisperseRow } from '@/lib/supabase/disperseRepository';
 import { shortenAddress } from '@/lib/utils';
+import { AdminCreatedActivitySection } from '@/components/history/AdminCreatedActivitySection';
 import { ActivityTokenCell } from '@/components/history/ActivityTokenCell';
 import { ActivityTypeCell } from '@/components/history/ActivityTypeCell';
-import { AdminClaimLinkActions } from '@/components/history/AdminClaimLinkActions';
-import { AdminTokenCell } from '@/components/history/AdminTokenCell';
 import { useDecryptHandle } from '@/hooks/useDecryptHandle';
 import { WalletGate } from '@/components/wizard/WalletGate';
 import { SepoliaGate } from '@/components/wizard/SepoliaGate';
@@ -105,9 +100,7 @@ export function HistoryPage() {
   const [adminDisperses, setAdminDisperses] = useState<AdminDisperseRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [claimsPage, setClaimsPage] = useState(1);
-  const [campaignsPage, setCampaignsPage] = useState(1);
-  const [vestingsPage, setVestingsPage] = useState(1);
-  const [dispersesPage, setDispersesPage] = useState(1);
+  const [adminCreatedPage, setAdminCreatedPage] = useState(1);
 
   const load = useCallback(async () => {
     if (!address || !isSupabaseConfigured()) {
@@ -140,42 +133,23 @@ export function HistoryPage() {
 
   useEffect(() => {
     setClaimsPage(1);
-    setCampaignsPage(1);
-    setVestingsPage(1);
-    setDispersesPage(1);
+    setAdminCreatedPage(1);
   }, [address]);
 
   useEffect(() => {
     setClaimsPage((page) => Math.min(page, totalPagesFor(claimRows.length, HISTORY_PAGE_SIZE)));
   }, [claimRows.length]);
 
-  useEffect(() => {
-    setCampaignsPage((page) => Math.min(page, totalPagesFor(adminCampaigns.length, HISTORY_PAGE_SIZE)));
-  }, [adminCampaigns.length]);
+  const adminActivityCount =
+    adminCampaigns.length + adminVestings.length + adminDisperses.length;
 
   useEffect(() => {
-    setVestingsPage((page) => Math.min(page, totalPagesFor(adminVestings.length, HISTORY_PAGE_SIZE)));
-  }, [adminVestings.length]);
-
-  useEffect(() => {
-    setDispersesPage((page) => Math.min(page, totalPagesFor(adminDisperses.length, HISTORY_PAGE_SIZE)));
-  }, [adminDisperses.length]);
+    setAdminCreatedPage((page) => Math.min(page, totalPagesFor(adminActivityCount, HISTORY_PAGE_SIZE)));
+  }, [adminActivityCount]);
 
   const paginatedClaimRows = useMemo(
     () => paginateSlice(claimRows, claimsPage, HISTORY_PAGE_SIZE),
     [claimRows, claimsPage],
-  );
-  const paginatedCampaigns = useMemo(
-    () => paginateSlice(adminCampaigns, campaignsPage, HISTORY_PAGE_SIZE),
-    [adminCampaigns, campaignsPage],
-  );
-  const paginatedVestings = useMemo(
-    () => paginateSlice(adminVestings, vestingsPage, HISTORY_PAGE_SIZE),
-    [adminVestings, vestingsPage],
-  );
-  const paginatedDisperses = useMemo(
-    () => paginateSlice(adminDisperses, dispersesPage, HISTORY_PAGE_SIZE),
-    [adminDisperses, dispersesPage],
   );
 
   const hasAdminActivity =
@@ -294,198 +268,13 @@ export function HistoryPage() {
                 </section>
 
                 {hasAdminActivity ? (
-                <section>
-                  <h2 className="text-lg font-semibold">Activity you created</h2>
-                  <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-                    Airdrops, vesting schedules, and confidential disperses from this wallet.
-                  </p>
-                    <div className="mt-4 space-y-4">
-                      {adminCampaigns.length > 0 ? (
-                        <div className="confidrop-table-wrap">
-                          <table className={HISTORY_TABLE_CLASS}>
-                            <thead>
-                              <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
-                                <th className={HISTORY_TH_CLASS}>Created</th>
-                                <th className={HISTORY_TH_CLASS}>Type</th>
-                                <th className={HISTORY_TH_CLASS}>Token</th>
-                                <th className={HISTORY_TH_CLASS}>Campaign</th>
-                                <th className={HISTORY_TH_CLASS}>Claims</th>
-                                <th className={HISTORY_TH_CLASS}>Link</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedCampaigns.map((row) => (
-                                <tr
-                                  key={row.airdropAddress}
-                                  className="border-b border-[var(--color-border-light)] last:border-b-0"
-                                >
-                                  <td
-                                    className={`${HISTORY_TD_CLASS} whitespace-nowrap text-[var(--color-text-secondary)]`}
-                                  >
-                                    {formatActivityDate(row.createdAt)}
-                                  </td>
-                                  <td className={HISTORY_TD_CLASS}>
-                                    <ActivityTypeCell type="airdrop" />
-                                  </td>
-                                  <td className={HISTORY_TD_CLASS}>
-                                    <AdminTokenCell symbol={row.tokenSymbol} />
-                                  </td>
-                                  <td className={`${HISTORY_TD_CLASS} font-mono text-xs`}>
-                                    {shortenAddress(row.airdropAddress, 8, 6)}
-                                  </td>
-                                  <td className={HISTORY_TD_CLASS}>{row.claimCount}</td>
-                                  <td className={`${HISTORY_TD_CLASS} whitespace-nowrap`}>
-                                    <AdminClaimLinkActions airdropAddress={row.airdropAddress} />
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          <TablePagination
-                            page={campaignsPage}
-                            totalItems={adminCampaigns.length}
-                            pageSize={HISTORY_PAGE_SIZE}
-                            onPageChange={setCampaignsPage}
-                          />
-                        </div>
-                      ) : null}
-
-                      {adminVestings.length > 0 ? (
-                        <div className="confidrop-table-wrap">
-                          <table className={HISTORY_TABLE_CLASS}>
-                            <thead>
-                              <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
-                                <th className={HISTORY_TH_CLASS}>Created</th>
-                                <th className={HISTORY_TH_CLASS}>Type</th>
-                                <th className={HISTORY_TH_CLASS}>Token</th>
-                                <th className={HISTORY_TH_CLASS}>Manager</th>
-                                <th className={HISTORY_TH_CLASS}>Recipient</th>
-                                <th className={HISTORY_TH_CLASS}>Vesting ID</th>
-                                <th className={HISTORY_TH_CLASS}>Manage</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedVestings.map((row) => (
-                                <tr
-                                  key={`${row.managerAddress}-${row.vestingId}`}
-                                  className="border-b border-[var(--color-border-light)] last:border-b-0"
-                                >
-                                  <td
-                                    className={`${HISTORY_TD_CLASS} whitespace-nowrap text-[var(--color-text-secondary)]`}
-                                  >
-                                    {formatActivityDate(row.createdAt)}
-                                  </td>
-                                  <td className={HISTORY_TD_CLASS}>
-                                    <ActivityTypeCell type="vesting" />
-                                  </td>
-                                  <td className={HISTORY_TD_CLASS}>
-                                    <AdminTokenCell symbol={row.tokenSymbol} />
-                                  </td>
-                                  <td className={`${HISTORY_TD_CLASS} font-mono text-xs`}>
-                                    {shortenAddress(row.managerAddress, 8, 6)}
-                                  </td>
-                                  <td className={`${HISTORY_TD_CLASS} font-mono text-xs`}>
-                                    {shortenAddress(row.recipient, 8, 6)}
-                                  </td>
-                                  <td className={`${HISTORY_TD_CLASS} font-mono text-xs`}>
-                                    {shortenAddress(row.vestingId, 8, 6)}
-                                  </td>
-                                  <td className={`${HISTORY_TD_CLASS} whitespace-nowrap`}>
-                                    <Link
-                                      to={`/vesting?manager=${row.managerAddress}&vesting=${row.vestingId}`}
-                                      className="text-xs font-semibold underline underline-offset-2"
-                                    >
-                                      Manage
-                                    </Link>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          <TablePagination
-                            page={vestingsPage}
-                            totalItems={adminVestings.length}
-                            pageSize={HISTORY_PAGE_SIZE}
-                            onPageChange={setVestingsPage}
-                          />
-                        </div>
-                      ) : null}
-
-                      {adminDisperses.length > 0 ? (
-                        <div className="confidrop-table-wrap">
-                          <table className={HISTORY_TABLE_CLASS}>
-                            <thead>
-                              <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
-                                <th className={HISTORY_TH_CLASS}>Created</th>
-                                <th className={HISTORY_TH_CLASS}>Type</th>
-                                <th className={HISTORY_TH_CLASS}>Token</th>
-                                <th className={HISTORY_TH_CLASS}>Recipients</th>
-                                <th className={HISTORY_TH_CLASS}>Total sent</th>
-                                <th className={HISTORY_TH_CLASS}>Transaction</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedDisperses.map((row) => (
-                                <tr
-                                  key={row.txHash}
-                                  className="border-b border-[var(--color-border-light)] last:border-b-0"
-                                >
-                                  <td
-                                    className={`${HISTORY_TD_CLASS} whitespace-nowrap text-[var(--color-text-secondary)]`}
-                                  >
-                                    {formatActivityDate(row.createdAt)}
-                                  </td>
-                                  <td className={HISTORY_TD_CLASS}>
-                                    <ActivityTypeCell type="disperse" />
-                                  </td>
-                                  <td className={HISTORY_TD_CLASS}>
-                                    <AdminTokenCell symbol={row.tokenSymbol} />
-                                  </td>
-                                  <td className={HISTORY_TD_CLASS}>{row.recipientCount}</td>
-                                  <td className={`${HISTORY_TD_CLASS} font-medium tabular-nums`}>
-                                    {formatBalanceDisplay(row.totalAmount, CONFIDENTIAL_DECIMALS)}
-                                    {row.tokenSymbol ? ` ${row.tokenSymbol}` : ''}
-                                  </td>
-                                  <td className={HISTORY_TD_CLASS}>
-                                    <div className="flex flex-nowrap items-center gap-2">
-                                      <a
-                                        href={sepoliaTxUrl(row.txHash)}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="font-mono text-xs underline underline-offset-2"
-                                      >
-                                        {shortenAddress(row.txHash, 8, 6)}
-                                      </a>
-                                      <Button
-                                        variant="secondary"
-                                        size="sm"
-                                        onClick={() => {
-                                          void navigator.clipboard
-                                            .writeText(row.txHash)
-                                            .then(
-                                              () => toast.success('Transaction hash copied'),
-                                              () => toast.error('Could not copy'),
-                                            );
-                                        }}
-                                      >
-                                        Copy
-                                      </Button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          <TablePagination
-                            page={dispersesPage}
-                            totalItems={adminDisperses.length}
-                            pageSize={HISTORY_PAGE_SIZE}
-                            onPageChange={setDispersesPage}
-                          />
-                        </div>
-                      ) : null}
-                    </div>
-                </section>
+                  <AdminCreatedActivitySection
+                    campaigns={adminCampaigns}
+                    vestings={adminVestings}
+                    disperses={adminDisperses}
+                    page={adminCreatedPage}
+                    onPageChange={setAdminCreatedPage}
+                  />
                 ) : null}
               </div>
             )}

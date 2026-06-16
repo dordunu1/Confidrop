@@ -33,6 +33,7 @@ import {
 import {
   isSupabasePublishConfigured,
   publishCampaignClaims,
+  recordCampaignFund,
 } from '@/lib/supabase/claimsRepository';
 import { useFactoryOperatorStatus, useSetFactoryOperator, waitForReceipt } from '@/hooks/useFactoryOperator';
 import type { BalanceGateSnapshot } from '@/hooks/useRevealedConfidentialBalance';
@@ -180,6 +181,8 @@ export function AirdropPage() {
     isBusy: false,
   });
 
+  const parsedFund = parseTokenAmount(fundAmount, dec);
+
   const publishToSupabase = useCallback(
     async (claims: IssuedClaim[], quiet = false) => {
       if (!airdropAddress || !isSupabasePublishConfigured() || !claims.length) return false;
@@ -189,6 +192,7 @@ export function AirdropPage() {
           airdropAddress,
           tokenSymbol: selected?.symbol,
           adminAddress: address,
+          fundAmount: parsedFund ?? undefined,
           claims: claims.map((c) => ({
             recipient: c.recipient,
             encryptedInput: c.encryptedInput,
@@ -207,7 +211,7 @@ export function AirdropPage() {
         setPublishingSupabase(false);
       }
     },
-    [airdropAddress, selected?.symbol, address],
+    [airdropAddress, selected?.symbol, address, parsedFund],
   );
 
   const { data: isOperator, refetch: refetchOperator } = useFactoryOperatorStatus(
@@ -256,7 +260,6 @@ export function AirdropPage() {
     }
   }, [recipients.length]);
 
-  const parsedFund = parseTokenAmount(fundAmount, dec);
   const totalAllocation = useMemo(
     () => (recipients.length > 0 ? totalRecipientAmount(recipients) : 0n),
     [recipients],
@@ -306,6 +309,16 @@ export function AirdropPage() {
       setAirdropAddress(airdrop);
       queryClient.invalidateQueries({ queryKey: ['tokenops-sdk', 'fhe-airdrop'] });
       toast.success(`Campaign deployed at ${shortenAddress(airdrop)}`, { id: 'campaign' });
+      if (isSupabasePublishConfigured() && address) {
+        void recordCampaignFund({
+          airdropAddress: airdrop,
+          fundAmount: parsedFund,
+          tokenSymbol: selected?.symbol,
+          adminAddress: address,
+        }).catch(() => {
+          /* history indexing is best-effort at fund time */
+        });
+      }
       setStep('recipients');
     } catch (e) {
       toast.error(humanizeError(e), { id: 'campaign' });

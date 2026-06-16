@@ -16,6 +16,18 @@ export function formatActivityDate(iso: string): string {
   }
 }
 
+/** Short label for admin history tables, e.g. "Jun 6". */
+export function formatActivityDateShort(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+    });
+  } catch {
+    return iso;
+  }
+}
+
 export function activityReferenceLabel(row: {
   claimType: 'airdrop' | 'vesting';
   airdropAddress?: string;

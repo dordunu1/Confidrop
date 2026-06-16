@@ -7,6 +7,17 @@ export type AdminAirdropCampaign = {
   chainId: number;
   createdAt: string;
   claimCount: number;
+  fundAmount?: bigint;
+};
+
+export type AdminAirdropClaimProgress = {
+  recipientCount: number;
+  claimedCount: number;
+};
+
+export type AdminVestingClaimProgress = {
+  recipientCount: number;
+  claimTxCount: number;
 };
 
 export type AdminVestingSchedule = {
@@ -23,6 +34,7 @@ export type AdminVestingSchedule = {
   endTimestamp?: number;
   cliffSeconds?: number;
   releaseIntervalSecs?: number;
+  totalAmount?: bigint;
 };
 
 type RpcAdminCampaign = {
@@ -31,6 +43,7 @@ type RpcAdminCampaign = {
   chainId?: number;
   createdAt?: string;
   claimCount?: number;
+  fundAmount?: string;
 };
 
 type RpcAdminVesting = {
@@ -47,6 +60,7 @@ type RpcAdminVesting = {
   endTimestamp?: number;
   cliffSeconds?: number;
   releaseIntervalSecs?: number;
+  totalAmount?: string;
 };
 
 export async function listAdminAirdropCampaigns(
@@ -72,6 +86,13 @@ export async function listAdminAirdropCampaigns(
         claimCount: row.claimCount ?? 0,
       };
       if (row.tokenSymbol) item.tokenSymbol = row.tokenSymbol;
+      if (row.fundAmount) {
+        try {
+          item.fundAmount = BigInt(row.fundAmount);
+        } catch {
+          // ignore invalid stored amount
+        }
+      }
       rows.push(item);
     } catch {
       // skip invalid row
@@ -112,10 +133,61 @@ export async function listAdminVestingSchedules(
       if (row.endTimestamp != null) item.endTimestamp = row.endTimestamp;
       if (row.cliffSeconds != null) item.cliffSeconds = row.cliffSeconds;
       if (row.releaseIntervalSecs != null) item.releaseIntervalSecs = row.releaseIntervalSecs;
+      if (row.totalAmount) {
+        try {
+          item.totalAmount = BigInt(row.totalAmount);
+        } catch {
+          // ignore invalid stored amount
+        }
+      }
       rows.push(item);
     } catch {
       // skip invalid row
     }
   }
   return rows;
+}
+
+export async function fetchAdminAirdropClaimProgress(
+  adminAddress: Address,
+  airdropAddress: Address,
+): Promise<AdminAirdropClaimProgress | null> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase.rpc('get_admin_airdrop_claim_progress', {
+    p_admin_address: adminAddress,
+    p_airdrop_address: airdropAddress,
+  });
+
+  if (error || !data || typeof data !== 'object') return null;
+
+  const row = data as { recipientCount?: number; claimedCount?: number };
+  return {
+    recipientCount: row.recipientCount ?? 0,
+    claimedCount: row.claimedCount ?? 0,
+  };
+}
+
+export async function fetchAdminVestingClaimProgress(
+  adminAddress: Address,
+  managerAddress: Address,
+  vestingId: `0x${string}`,
+): Promise<AdminVestingClaimProgress | null> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase.rpc('get_admin_vesting_claim_progress', {
+    p_admin_address: adminAddress,
+    p_manager_address: managerAddress,
+    p_vesting_id: vestingId,
+  });
+
+  if (error || !data || typeof data !== 'object') return null;
+
+  const row = data as { recipientCount?: number; claimTxCount?: number };
+  return {
+    recipientCount: row.recipientCount ?? 0,
+    claimTxCount: row.claimTxCount ?? 0,
+  };
 }

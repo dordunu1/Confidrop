@@ -76,6 +76,7 @@ export async function publishVestingSchedule(params: {
   endTimestamp?: number;
   cliffSeconds?: number;
   releaseIntervalSecs?: number;
+  totalAmount?: bigint;
 }): Promise<void> {
   const supabase = getSupabaseClient();
   const publishKey = getSupabasePublishKey();
@@ -98,6 +99,7 @@ export async function publishVestingSchedule(params: {
     p_end_timestamp: params.endTimestamp ?? null,
     p_cliff_seconds: params.cliffSeconds ?? null,
     p_release_interval_secs: params.releaseIntervalSecs ?? null,
+    p_total_amount: params.totalAmount?.toString() ?? null,
   });
 
   if (error) {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Hex } from 'viem';
-import { useAccount } from 'wagmi';
+import { useAccount, usePublicClient } from 'wagmi';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -25,6 +25,7 @@ import {
 import { releaseIntervalLabel } from '@/lib/vestingScheduleExplain';
 import type { StoredVestingRow } from '@/lib/supabase/vestingRepository';
 import { recordClaimActivity } from '@/lib/supabase/activityRepository';
+import { waitForConfirmedTransaction } from '@/lib/transactionReceipt';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { useDecryptHandle } from '@/hooks/useDecryptHandle';
 import { ZamaGate } from '@/components/wizard/ZamaGate';
@@ -63,6 +64,7 @@ export function VestingClaimFlow({
   onDismiss?: () => void;
 }) {
   const { address } = useAccount();
+  const publicClient = usePublicClient();
   const queryClient = useQueryClient();
   const { decrypt } = useDecryptHandle();
 
@@ -163,7 +165,7 @@ export function VestingClaimFlow({
     void (async () => {
       setIsClaiming(true);
       try {
-        toast.loading('Claiming vested tokens…', { id: 'vest-claim' });
+        toast.loading('Confirm the claim in your wallet…', { id: 'vest-claim' });
         let handleForHistory = claimableHandle;
         if (!handleForHistory) {
           try {
@@ -184,9 +186,11 @@ export function VestingClaimFlow({
                 vestingId: row.vestingId,
                 feeType: FeeType.DistributionToken,
               });
+        toast.loading('Waiting for on-chain confirmation…', { id: 'vest-claim' });
+        await waitForConfirmedTransaction(publicClient, hash as Hex);
         setClaimDone(true);
         queryClient.invalidateQueries({ queryKey: ['tokenops-sdk', 'fhe-vesting'] });
-        if (isSupabaseConfigured() && hash) {
+        if (isSupabaseConfigured()) {
           try {
             await recordClaimActivity({
               recipient: address,
@@ -201,7 +205,7 @@ export function VestingClaimFlow({
             /* history is best-effort */
           }
         }
-        toast.success('Claim submitted', { id: 'vest-claim' });
+        toast.success('Tokens claimed to your wallet', { id: 'vest-claim' });
       } catch (e) {
         toast.error(humanizeError(e), { id: 'vest-claim' });
       } finally {
@@ -301,10 +305,10 @@ export function VestingClaimFlow({
               </Button>
               <Button
                 loading={isClaiming || claim.isPending}
-                disabled={!canClaim || isClaiming}
+                disabled={!canClaim || isClaiming || claim.isPending}
                 onClick={onClaim}
               >
-                {claimDone ? 'Claimed ✓' : 'Claim vested tokens'}
+                {claimDone ? 'Claimed ✓' : isClaiming || claim.isPending ? 'Confirming…' : 'Claim vested tokens'}
               </Button>
             </div>
 

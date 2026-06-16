@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Address, Hex } from 'viem';
 import { getAddress, isAddress } from 'viem';
-import { useAccount } from 'wagmi';
+import { useAccount, usePublicClient } from 'wagmi';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -41,6 +41,7 @@ import {
   type StoredClaimRow,
 } from '@/lib/supabase/claimsRepository';
 import { recordClaimActivity } from '@/lib/supabase/activityRepository';
+import { waitForConfirmedTransaction } from '@/lib/transactionReceipt';
 import { formatBalanceDisplay } from '@/lib/formatBalance';
 import { humanizeError } from '@/lib/humanizeError';
 import { useAirdropTokenMeta } from '@/hooks/useAirdropTokenMeta';
@@ -133,6 +134,7 @@ function ClaimFlow({
   onDismiss?: () => void;
 }) {
   const { address } = useAccount();
+  const publicClient = usePublicClient();
   const queryClient = useQueryClient();
   const { decrypt } = useDecryptHandle();
 
@@ -143,6 +145,7 @@ function ClaimFlow({
 
   const [revealedAmount, setRevealedAmount] = useState<bigint | null>(null);
   const [claimDone, setClaimDone] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
   const [isRevealing, setIsRevealing] = useState(false);
 
   const windowActive = useAirdropIsClaimWindowActive({ address: active.airdropAddress });
@@ -169,6 +172,8 @@ function ClaimFlow({
 
   const claim = useClaim({ address: active.airdropAddress });
   const getClaimAmount = useGetClaimAmount({ address: active.airdropAddress });
+  const isClaimInFlight = claim.isPending || isConfirming;
+  const isClaimedOnChain = alreadyClaimed.data === true || claimDone;
   const { data: campaignTokenFromDb, isLoading: campaignTokenLoading } = useCampaignTokenSymbol(
     active.airdropAddress,
     address,
@@ -193,7 +198,8 @@ function ClaimFlow({
     walletMatches &&
     windowActive.data === true &&
     sigValid.data === true &&
-    alreadyClaimed.data === false;
+    alreadyClaimed.data === false &&
+    !isClaimInFlight;
 
   const onReveal = async () => {
     setIsRevealing(true);
@@ -220,11 +226,14 @@ function ClaimFlow({
   const onClaim = async () => {
     if (!address) return;
     try {
-      toast.loading('Claiming…', { id: 'claim' });
+      toast.loading('Confirm the claim in your wallet…', { id: 'claim' });
       const hash = await claim.mutateAsync(parsedPayload);
+      setIsConfirming(true);
+      toast.loading('Waiting for on-chain confirmation…', { id: 'claim' });
+      await waitForConfirmedTransaction(publicClient, hash as Hex);
       setClaimDone(true);
       queryClient.invalidateQueries({ queryKey: ['tokenops-sdk', 'fhe-airdrop'] });
-      if (isSupabaseConfigured() && hash) {
+      if (isSupabaseConfigured()) {
         try {
           await recordClaimActivity({
             recipient: address,
@@ -241,10 +250,10 @@ function ClaimFlow({
       toast.success('Tokens claimed to your wallet', { id: 'claim' });
     } catch (e) {
       toast.error(humanizeError(e), { id: 'claim' });
+    } finally {
+      setIsConfirming(false);
     }
   };
-
-  const isClaimedOnChain = alreadyClaimed.data === true || claimDone;
 
   const tokenDetailValue = displayTokenLabel ? (
     <TokenWithIcon symbol={displayTokenLabel} iconSymbol={displayToken ?? displayTokenLabel} />
@@ -318,7 +327,7 @@ function ClaimFlow({
           title="Claim"
           subtitle="Receive tokens"
           done={claimDone || isClaimedOnChain}
-          active={canClaim && !claimDone && !isClaimedOnChain}
+          active={canClaim && !isClaimInFlight && !isClaimedOnChain}
         />
       </div>
 
@@ -358,11 +367,11 @@ function ClaimFlow({
                 Reveal my allocation
               </Button>
               <Button
-                loading={claim.isPending}
-                disabled={!canClaim || claimDone}
+                loading={isClaimInFlight}
+                disabled={!canClaim || isClaimInFlight || claimDone}
                 onClick={() => void onClaim()}
               >
-                {claimDone ? 'Claimed ✓' : 'Claim tokens'}
+                {claimDone ? 'Claimed ✓' : isClaimInFlight ? 'Confirming…' : 'Claim tokens'}
               </Button>
             </div>
             {revealedAmount != null ? (

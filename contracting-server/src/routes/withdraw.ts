@@ -6,7 +6,9 @@ import {
   getCampaignWithdrawRecord,
   recordCampaignWithdraw,
 } from '../supabase/campaignWithdraw.js';
+import { recordCampaignClaimWindowExtend } from '../supabase/campaignClaimWindow.js';
 import {
+  extendAirdropClaimWindow,
   readAirdropRecoveryStatus,
   withdrawAirdropToRecipient,
 } from '../tokenops/withdrawAirdrop.js';
@@ -15,6 +17,11 @@ import { checkIssueApiAuth } from './auth.js';
 type WithdrawRequestBody = {
   airdropAddress?: string;
   recipientAddress?: string;
+};
+
+type ExtendRequestBody = {
+  airdropAddress?: string;
+  extendDays?: number;
 };
 
 export function withdrawRoutes(env: ServerEnv) {
@@ -101,6 +108,59 @@ export function withdrawRoutes(env: ServerEnv) {
       });
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Withdraw failed';
+      return c.json({ error: message }, 400);
+    }
+  });
+
+  app.post('/extend', async (c) => {
+    const authError = checkIssueApiAuth(c, env);
+    if (authError) return authError;
+
+    let body: ExtendRequestBody;
+    try {
+      body = await c.req.json<ExtendRequestBody>();
+    } catch {
+      return c.json({ error: 'Invalid JSON body' }, 400);
+    }
+
+    const airdropRaw = body.airdropAddress;
+    if (!airdropRaw || !isAddress(airdropRaw)) {
+      return c.json({ error: 'Invalid airdropAddress' }, 400);
+    }
+
+    const extendDays = body.extendDays ?? 30;
+    const airdropAddress = getAddress(airdropRaw) as Address;
+
+    try {
+      const existing = await getCampaignWithdrawRecord(env, airdropAddress);
+      if (existing.hasWithdrawn) {
+        throw new Error('Cannot extend the claim window after remaining tokens were withdrawn.');
+      }
+
+      const { hash, newEndTime } = await extendAirdropClaimWindow({
+        publicClient: clients.publicClient,
+        walletClient: clients.walletClient,
+        airdropAddress,
+        extendDays,
+      });
+
+      await clients.publicClient.waitForTransactionReceipt({ hash });
+
+      await recordCampaignClaimWindowExtend(env, {
+        airdropAddress,
+        newEndTime,
+        txHash: hash,
+      });
+
+      return c.json({
+        txHash: hash,
+        airdropAddress,
+        newEndTime,
+        extendDays,
+        adminAddress: clients.adminAddress,
+      });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Extend claim window failed';
       return c.json({ error: message }, 400);
     }
   });

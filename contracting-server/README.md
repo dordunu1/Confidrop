@@ -7,7 +7,7 @@ Server-side **airdrop claim issuing** for ConfiDrop. Step 4 of the Airdrop wizar
 | Role | Where | What |
 |------|--------|------|
 | **Operator** | Connected wallet (Ledger, MetaMask, …) | Set factory operator, create & fund campaign |
-| **Claim authorizer** | `ADMIN_PRIVATE_KEY` on this server | FHE encrypt + EIP-712 sign per recipient; `withdraw()` after claim window |
+| **Claim authorizer** | `ADMIN_PRIVATE_KEY` on this server | FHE encrypt + EIP-712 sign per recipient; `extendClaimWindow()` while claims are open; `withdraw()` after claim window |
 | **Recipient** | Their wallet | Claim on-chain |
 
 On-chain `params.admin` at deploy = `VITE_AIRDROP_CLAIM_ADMIN_ADDRESS` (frontend). That address must match `ADMIN_PRIVATE_KEY` here.
@@ -70,6 +70,8 @@ VITE_AIRDROP_CLAIM_ADMIN_ADDRESS=0x...   # address of ADMIN_PRIVATE_KEY
 `GET /api/airdrop/:airdropAddress/recovery-status` — claim window from chain plus `withdrawal` from Supabase (`hasWithdrawn`, `recipientAddress`, `txHash`).
 
 `POST /api/airdrop/withdraw` — body: `{ airdropAddress, recipientAddress }`. Signs `withdraw(recipientAddress)` with the claim admin key after the claim window ends; waits for receipt; then writes `campaigns.withdrawn_at`, `withdrawn_to`, and `withdraw_tx_hash` in Supabase. Use the operator’s connected wallet as `recipientAddress`.
+
+`POST /api/airdrop/extend` — body: `{ airdropAddress, extendDays? }` (default 30). Signs `extendClaimWindow(newEndTime)` with the claim admin key; waits for receipt; then writes `campaigns.claim_window_end_at` and `extend_tx_hash` in Supabase. Blocked if the campaign was already withdrawn. The UI reads the live `endTime` from chain via `recovery-status` after extend.
 
 Auth: `Authorization: Bearer <ISSUE_API_SECRET>` when secret is configured.
 

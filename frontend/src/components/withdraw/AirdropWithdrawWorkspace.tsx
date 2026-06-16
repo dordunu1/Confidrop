@@ -5,6 +5,7 @@ import type { AdminAirdropCampaign } from '@/lib/supabase/adminRepository';
 import { fetchAdminAirdropClaimProgress } from '@/lib/supabase/adminRepository';
 import { formatActivityDateShort, sepoliaTxUrl } from '@/lib/activityFormat';
 import {
+  extendAirdropClaimWindow,
   fetchAirdropRecoveryStatus,
   isIssueApiConfigured,
   withdrawAirdropRemaining,
@@ -17,6 +18,7 @@ import { shortenAddress } from '@/lib/utils';
 import { TokenAvatar } from '@/components/tokens/TokenAvatar';
 import { DetailCardsPanel } from '@/components/ui/DetailCardsPanel';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 function formatWindowEnd(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toLocaleString(undefined, {
@@ -74,6 +76,9 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [extending, setExtending] = useState(false);
+  const [extendDays, setExtendDays] = useState('30');
+  const [extendTxHash, setExtendTxHash] = useState<Hex | null>(null);
   const [withdrawTxHash, setWithdrawTxHash] = useState<Hex | null>(null);
   const [withdrawalRecord, setWithdrawalRecord] = useState<AirdropWithdrawRecord | null>(null);
   const [claimProgress, setClaimProgress] = useState<{
@@ -111,6 +116,32 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
     void loadStatus();
   }, [loadStatus]);
 
+  const onExtend = async () => {
+    const days = Number.parseInt(extendDays, 10);
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      toast.error('Enter a whole number of days between 1 and 365.');
+      return;
+    }
+
+    setExtending(true);
+    try {
+      toast.loading('Extending claim window…', { id: 'airdrop-extend' });
+      const result = await extendAirdropClaimWindow({
+        airdropAddress: campaign.airdropAddress,
+        extendDays: days,
+      });
+      setExtendTxHash(result.txHash);
+      toast.success(`Claim window extended to ${formatWindowEnd(result.newEndTime)}`, {
+        id: 'airdrop-extend',
+      });
+      void loadStatus();
+    } catch (e) {
+      toast.error(friendlyWithdrawError(humanizeError(e)), { id: 'airdrop-extend' });
+    } finally {
+      setExtending(false);
+    }
+  };
+
   const onWithdraw = async () => {
     setWithdrawing(true);
     try {
@@ -138,6 +169,12 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
 
   const canWithdraw = Boolean(
     status?.hasClaimEnded && !hasWithdrawnOnChain && !withdrawTxHash,
+  );
+  const canExtend = Boolean(
+    apiConfigured &&
+      status?.canExtendClaimWindow &&
+      !hasWithdrawnOnChain &&
+      !withdrawTxHash,
   );
   const statusBadge = withdrawStatusTone(
     loadingStatus,
@@ -233,6 +270,54 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
               style={{ width: `${claimPercent}%` }}
             />
           </div>
+        </div>
+      ) : null}
+
+      {canExtend ? (
+        <div className="confidrop-panel-inset w-full max-w-2xl px-4 py-4">
+          <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+            Extend claim window
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+            Add more time for recipients to claim. The contracting server signs with the same claim
+            admin key used for issuing and withdrawal.
+            {status?.hasClaimEnded
+              ? ' This will reopen claims after the previous window ended.'
+              : null}
+          </p>
+          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end">
+            <Input
+              className="sm:max-w-[160px]"
+              label="Additional days"
+              type="number"
+              min={1}
+              max={365}
+              value={extendDays}
+              onChange={(e) => setExtendDays(e.target.value)}
+              hint="Added after the current end time (or now if already ended)."
+            />
+            <Button
+              variant="secondary"
+              loading={extending}
+              disabled={extending || loadingStatus}
+              onClick={() => void onExtend()}
+            >
+              Extend claim window
+            </Button>
+          </div>
+          {extendTxHash ? (
+            <p className="mt-3 text-sm text-[var(--color-success)]">
+              Extension submitted.{' '}
+              <a
+                href={sepoliaTxUrl(extendTxHash)}
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2"
+              >
+                View transaction
+              </a>
+            </p>
+          ) : null}
         </div>
       ) : null}
 

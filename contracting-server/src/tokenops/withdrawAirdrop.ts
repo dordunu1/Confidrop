@@ -58,3 +58,36 @@ export async function withdrawAirdropToRecipient(params: {
 
   return client.withdraw(params.recipientAddress);
 }
+
+export async function extendAirdropClaimWindow(params: {
+  publicClient: PublicClient;
+  walletClient: WalletClient;
+  airdropAddress: Address;
+  extendDays: number;
+}): Promise<{ hash: Hex; newEndTime: number }> {
+  if (!Number.isInteger(params.extendDays) || params.extendDays < 1 || params.extendDays > 365) {
+    throw new Error('extendDays must be an integer between 1 and 365.');
+  }
+
+  const status = await readAirdropRecoveryStatus(params.publicClient, params.airdropAddress);
+  if (!status.canExtendClaimWindow) {
+    throw new Error('This campaign was deployed without claim window extension enabled.');
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const base = Math.max(status.endTime, now);
+  const newEndTime = base + params.extendDays * 86400;
+
+  if (newEndTime <= status.endTime) {
+    throw new Error('New end time must be later than the current claim window end.');
+  }
+
+  const client = createConfidentialAirdropClient({
+    publicClient: params.publicClient,
+    walletClient: params.walletClient,
+    address: params.airdropAddress,
+  });
+
+  const hash = await client.extendClaimWindow(newEndTime);
+  return { hash, newEndTime };
+}

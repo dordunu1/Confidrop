@@ -23,6 +23,14 @@ export type AirdropWithdrawResult = {
   adminAddress: Address;
 };
 
+export type AirdropExtendResult = {
+  txHash: Hex;
+  airdropAddress: Address;
+  newEndTime: number;
+  extendDays: number;
+  adminAddress: Address;
+};
+
 function authHeaders(): HeadersInit {
   const secret = import.meta.env.VITE_ISSUE_API_SECRET;
   if (typeof secret === 'string' && secret.trim()) {
@@ -85,6 +93,35 @@ export async function withdrawAirdropRemaining(params: {
   }
 
   return res.json() as Promise<AirdropWithdrawResult>;
+}
+
+export async function extendAirdropClaimWindow(params: {
+  airdropAddress: Address;
+  extendDays: number;
+}): Promise<AirdropExtendResult> {
+  const apiUrl = getIssueApiUrl();
+  if (!apiUrl) {
+    throw new Error('Contracting server is not configured (VITE_ISSUE_API_URL).');
+  }
+
+  const res = await fetch(`${apiUrl}/api/airdrop/extend`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+    },
+    body: JSON.stringify({
+      airdropAddress: params.airdropAddress,
+      extendDays: params.extendDays,
+    }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Extend claim window error (${res.status})`);
+  }
+
+  return res.json() as Promise<AirdropExtendResult>;
 }
 
 export { isIssueApiConfigured };

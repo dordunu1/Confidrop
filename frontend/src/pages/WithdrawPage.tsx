@@ -66,8 +66,8 @@ export function WithdrawPage() {
           </p>
           <h1 className="mt-2 text-3xl font-semibold">Withdraw</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
-            After an airdrop claim window closes, pull remaining confidential tokens back to your
-            connected wallet.
+            Extend an open claim window or withdraw remaining confidential tokens after it closes.
+            Both actions are signed by the contracting server with the claim admin key.
           </p>
         </div>
         <img

@@ -532,6 +532,12 @@ export function AirdropPage() {
                     onChange={(e) => setDaysOpen(e.target.value)}
                   />
                 </div>
+                <p className="text-xs leading-relaxed text-[var(--color-text-tertiary)]">
+                  Campaign salt (auto-generated for this session):{' '}
+                  <span className="break-all font-mono text-[0.68rem] text-[var(--color-text-secondary)]">
+                    {userSalt}
+                  </span>
+                </p>
                 {airdropAddress ? (
                   <div className="mt-4">
                     <DetailCardsPanel

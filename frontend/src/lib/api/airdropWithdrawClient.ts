@@ -4,9 +4,8 @@ import { getIssueApiUrl, isIssueApiConfigured } from '@/lib/api/issueClaimsClien
 export type AirdropWithdrawRecord = {
   hasWithdrawn: boolean;
   recipientAddress?: Address;
-  adminAddress?: Address;
   txHash?: Hex;
-  blockNumber?: number;
+  withdrawnAt?: string;
 };
 
 export type AirdropRecoveryStatus = {

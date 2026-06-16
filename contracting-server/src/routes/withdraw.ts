@@ -3,7 +3,11 @@ import { getAddress, isAddress, type Address } from 'viem';
 import type { ServerEnv } from '../env.js';
 import { createTokenOpsClients } from '../tokenops/clients.js';
 import {
-  readAirdropRecoverySnapshot,
+  getCampaignWithdrawRecord,
+  recordCampaignWithdraw,
+} from '../supabase/campaignWithdraw.js';
+import {
+  readAirdropRecoveryStatus,
   withdrawAirdropToRecipient,
 } from '../tokenops/withdrawAirdrop.js';
 import { checkIssueApiAuth } from './auth.js';
@@ -26,12 +30,15 @@ export function withdrawRoutes(env: ServerEnv) {
       return c.json({ error: 'Invalid airdropAddress' }, 400);
     }
 
+    const airdropAddress = getAddress(raw) as Address;
+
     try {
-      const status = await readAirdropRecoverySnapshot(
-        clients.publicClient,
-        getAddress(raw),
-      );
-      return c.json(status);
+      const [status, withdrawal] = await Promise.all([
+        readAirdropRecoveryStatus(clients.publicClient, airdropAddress),
+        getCampaignWithdrawRecord(env, airdropAddress),
+      ]);
+
+      return c.json({ ...status, withdrawal });
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Failed to read airdrop status';
       return c.json({ error: message }, 500);
@@ -62,6 +69,14 @@ export function withdrawRoutes(env: ServerEnv) {
     const recipientAddress = getAddress(recipientRaw) as Address;
 
     try {
+      const existing = await getCampaignWithdrawRecord(env, airdropAddress);
+      if (existing.hasWithdrawn) {
+        const recipient = existing.recipientAddress ?? 'another address';
+        throw new Error(
+          `This campaign was already withdrawn to ${recipient}. Connect that wallet to view the confidential balance.`,
+        );
+      }
+
       const hash = await withdrawAirdropToRecipient({
         publicClient: clients.publicClient,
         walletClient: clients.walletClient,
@@ -70,6 +85,13 @@ export function withdrawRoutes(env: ServerEnv) {
       });
 
       await clients.publicClient.waitForTransactionReceipt({ hash });
+
+      await recordCampaignWithdraw(env, {
+        airdropAddress,
+        chainId: env.chainId,
+        recipientAddress,
+        txHash: hash,
+      });
 
       return c.json({
         txHash: hash,

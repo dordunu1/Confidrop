@@ -67,9 +67,9 @@ VITE_AIRDROP_CLAIM_ADMIN_ADDRESS=0x...   # address of ADMIN_PRIVATE_KEY
 
 `GET /api/airdrop/issue/:jobId` — job status + per-row progress.
 
-`GET /api/airdrop/:airdropAddress/recovery-status` — claim window end time and whether recovery is allowed (`hasClaimEnded`).
+`GET /api/airdrop/:airdropAddress/recovery-status` — claim window from chain plus `withdrawal` from Supabase (`hasWithdrawn`, `recipientAddress`, `txHash`).
 
-`POST /api/airdrop/withdraw` — body: `{ airdropAddress, recipientAddress }`. Signs `withdraw(recipientAddress)` with the claim admin key after the claim window ends; waits for receipt. Use the operator’s connected wallet as `recipientAddress`.
+`POST /api/airdrop/withdraw` — body: `{ airdropAddress, recipientAddress }`. Signs `withdraw(recipientAddress)` with the claim admin key after the claim window ends; waits for receipt; then writes `campaigns.withdrawn_at`, `withdrawn_to`, and `withdraw_tx_hash` in Supabase. Use the operator’s connected wallet as `recipientAddress`.
 
 Auth: `Authorization: Bearer <ISSUE_API_SECRET>` when secret is configured.
 

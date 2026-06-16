@@ -1,4 +1,4 @@
-import { getAddress, type Address } from 'viem';
+import { getAddress, type Address, type Hex } from 'viem';
 import { getSupabaseClient } from './client';
 
 export type AdminAirdropCampaign = {
@@ -8,6 +8,10 @@ export type AdminAirdropCampaign = {
   createdAt: string;
   claimCount: number;
   fundAmount?: bigint;
+  hasWithdrawn?: boolean;
+  withdrawnAt?: string;
+  withdrawnTo?: Address;
+  withdrawTxHash?: Hex;
 };
 
 export type AdminAirdropClaimProgress = {
@@ -44,6 +48,10 @@ type RpcAdminCampaign = {
   createdAt?: string;
   claimCount?: number;
   fundAmount?: string;
+  hasWithdrawn?: boolean;
+  withdrawnAt?: string;
+  withdrawnTo?: string;
+  withdrawTxHash?: string;
 };
 
 type RpcAdminVesting = {
@@ -93,6 +101,16 @@ export async function listAdminAirdropCampaigns(
           // ignore invalid stored amount
         }
       }
+      if (row.hasWithdrawn) item.hasWithdrawn = true;
+      if (row.withdrawnAt) item.withdrawnAt = row.withdrawnAt;
+      if (row.withdrawnTo) {
+        try {
+          item.withdrawnTo = getAddress(row.withdrawnTo);
+        } catch {
+          // ignore invalid stored address
+        }
+      }
+      if (row.withdrawTxHash) item.withdrawTxHash = row.withdrawTxHash as Hex;
       rows.push(item);
     } catch {
       // skip invalid row

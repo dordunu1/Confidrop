@@ -1,5 +1,4 @@
 import type { Address, Hex, PublicClient, WalletClient } from 'viem';
-import { parseAbiItem } from 'viem';
 import { createConfidentialAirdropClient } from '@tokenops/sdk/fhe-airdrop';
 
 export type AirdropRecoveryStatus = {
@@ -12,55 +11,13 @@ export type AirdropRecoveryStatus = {
 export type AirdropWithdrawRecord = {
   hasWithdrawn: boolean;
   recipientAddress?: Address;
-  adminAddress?: Address;
   txHash?: Hex;
-  blockNumber?: number;
+  withdrawnAt?: string;
 };
 
 export type AirdropRecoverySnapshot = AirdropRecoveryStatus & {
   withdrawal: AirdropWithdrawRecord;
 };
-
-const withdrawnEvent = parseAbiItem(
-  'event Withdrawn(address indexed admin, address indexed recipient)',
-);
-
-export async function readAirdropWithdrawRecord(
-  publicClient: PublicClient,
-  airdropAddress: Address,
-): Promise<AirdropWithdrawRecord> {
-  const logs = await publicClient.getLogs({
-    address: airdropAddress,
-    event: withdrawnEvent,
-    fromBlock: 0n,
-    toBlock: 'latest',
-  });
-
-  if (logs.length === 0) {
-    return { hasWithdrawn: false };
-  }
-
-  const latest = logs[logs.length - 1]!;
-  return {
-    hasWithdrawn: true,
-    adminAddress: latest.args.admin,
-    recipientAddress: latest.args.recipient,
-    txHash: latest.transactionHash,
-    blockNumber: Number(latest.blockNumber),
-  };
-}
-
-export async function readAirdropRecoverySnapshot(
-  publicClient: PublicClient,
-  airdropAddress: Address,
-): Promise<AirdropRecoverySnapshot> {
-  const [status, withdrawal] = await Promise.all([
-    readAirdropRecoveryStatus(publicClient, airdropAddress),
-    readAirdropWithdrawRecord(publicClient, airdropAddress),
-  ]);
-
-  return { ...status, withdrawal };
-}
 
 export async function readAirdropRecoveryStatus(
   publicClient: PublicClient,
@@ -97,14 +54,6 @@ export async function withdrawAirdropToRecipient(params: {
   if (!status.hasClaimEnded) {
     const endsAt = new Date(status.endTime * 1000).toISOString();
     throw new Error(`Claim window is still open. Recovery is available after ${endsAt}.`);
-  }
-
-  const withdrawal = await readAirdropWithdrawRecord(params.publicClient, params.airdropAddress);
-  if (withdrawal.hasWithdrawn) {
-    const recipient = withdrawal.recipientAddress ?? 'another address';
-    throw new Error(
-      `This campaign was already withdrawn to ${recipient}. Connect that wallet to view the confidential balance.`,
-    );
   }
 
   return client.withdraw(params.recipientAddress);

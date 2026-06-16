@@ -1,11 +1,20 @@
 import type { Address, Hex } from 'viem';
 import { getIssueApiUrl, isIssueApiConfigured } from '@/lib/api/issueClaimsClient';
 
+export type AirdropWithdrawRecord = {
+  hasWithdrawn: boolean;
+  recipientAddress?: Address;
+  adminAddress?: Address;
+  txHash?: Hex;
+  blockNumber?: number;
+};
+
 export type AirdropRecoveryStatus = {
   endTime: number;
   hasClaimEnded: boolean;
   isClaimWindowActive: boolean;
   canExtendClaimWindow: boolean;
+  withdrawal: AirdropWithdrawRecord;
 };
 
 export type AirdropWithdrawResult = {
@@ -40,7 +49,14 @@ export async function fetchAirdropRecoveryStatus(
     throw new Error(text || `Recovery status error (${res.status})`);
   }
 
-  return res.json() as Promise<AirdropRecoveryStatus>;
+  const data = (await res.json()) as AirdropRecoveryStatus & {
+    withdrawal?: AirdropWithdrawRecord;
+  };
+
+  return {
+    ...data,
+    withdrawal: data.withdrawal ?? { hasWithdrawn: false },
+  };
 }
 
 export async function withdrawAirdropRemaining(params: {

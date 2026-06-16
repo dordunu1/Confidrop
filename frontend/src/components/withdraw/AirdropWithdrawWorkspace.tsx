@@ -9,6 +9,7 @@ import {
   isIssueApiConfigured,
   withdrawAirdropRemaining,
   type AirdropRecoveryStatus,
+  type AirdropWithdrawRecord,
 } from '@/lib/api/airdropWithdrawClient';
 import { humanizeError } from '@/lib/humanizeError';
 import { iconSlugFromSymbol } from '@/lib/tokenIcons';
@@ -29,6 +30,7 @@ function withdrawStatusTone(
   apiConfigured: boolean,
   statusError: string | null,
   status: AirdropRecoveryStatus | null,
+  withdrawal: AirdropWithdrawRecord | null,
   withdrawTxHash: Hex | null,
 ): { label: string; tone: 'neutral' | 'active' | 'settled' | 'complete' } {
   if (!apiConfigured) {
@@ -40,7 +42,7 @@ function withdrawStatusTone(
   if (statusError) {
     return { label: 'Status unavailable', tone: 'neutral' };
   }
-  if (withdrawTxHash) {
+  if (withdrawal?.hasWithdrawn || withdrawTxHash) {
     return { label: 'Withdrawn', tone: 'complete' };
   }
   if (status?.hasClaimEnded) {
@@ -73,6 +75,7 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawTxHash, setWithdrawTxHash] = useState<Hex | null>(null);
+  const [withdrawalRecord, setWithdrawalRecord] = useState<AirdropWithdrawRecord | null>(null);
   const [claimProgress, setClaimProgress] = useState<{
     recipientCount: number;
     claimedCount: number;
@@ -88,13 +91,14 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
     }
     setLoadingStatus(true);
     setStatusError(null);
-    setWithdrawTxHash(null);
     try {
       const [nextStatus, progress] = await Promise.all([
         fetchAirdropRecoveryStatus(campaign.airdropAddress),
         fetchAdminAirdropClaimProgress(operatorAddress, campaign.airdropAddress),
       ]);
       setStatus(nextStatus);
+      setWithdrawalRecord(nextStatus.withdrawal);
+      setWithdrawTxHash(nextStatus.withdrawal.txHash ?? null);
       setClaimProgress(progress);
     } catch (e) {
       setStatusError(friendlyWithdrawError(humanizeError(e)));
@@ -125,12 +129,22 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
     }
   };
 
-  const canWithdraw = Boolean(status?.hasClaimEnded && !withdrawTxHash);
+  const hasWithdrawnOnChain = Boolean(withdrawalRecord?.hasWithdrawn);
+  const withdrawnRecipient = withdrawalRecord?.recipientAddress;
+  const withdrawnToConnectedWallet =
+    Boolean(withdrawnRecipient) &&
+    withdrawnRecipient!.toLowerCase() === operatorAddress.toLowerCase();
+  const displayWithdrawTxHash = withdrawTxHash ?? withdrawalRecord?.txHash ?? null;
+
+  const canWithdraw = Boolean(
+    status?.hasClaimEnded && !hasWithdrawnOnChain && !withdrawTxHash,
+  );
   const statusBadge = withdrawStatusTone(
     loadingStatus,
     apiConfigured,
     statusError,
     status,
+    withdrawalRecord,
     withdrawTxHash,
   );
 
@@ -189,6 +203,16 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
         </span>
       ),
     },
+    ...(withdrawnRecipient
+      ? [
+          {
+            id: 'withdrawn-to',
+            label: 'Withdrawn to',
+            value: shortenAddress(withdrawnRecipient, 10, 8),
+            mono: true,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -226,6 +250,36 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
           <p className="text-sm text-[var(--color-text-secondary)]">
             The claim window is still open. You can withdraw remaining confidential tokens after it
             closes on {formatWindowEnd(status.endTime)}.
+          </p>
+        ) : hasWithdrawnOnChain ? (
+          <p className="text-sm text-[var(--color-success)]">
+            This campaign was already withdrawn on-chain
+            {withdrawnRecipient ? (
+              <>
+                {' '}
+                to{' '}
+                <span className="font-mono text-xs">
+                  {shortenAddress(withdrawnRecipient, 10, 8)}
+                </span>
+                {withdrawnToConnectedWallet
+                  ? ' (your connected wallet).'
+                  : ' — connect that wallet to view the confidential balance.'}
+              </>
+            ) : (
+              '.'
+            )}{' '}
+            {displayWithdrawTxHash ? (
+              <>
+                <a
+                  href={sepoliaTxUrl(displayWithdrawTxHash)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  View transaction
+                </a>
+              </>
+            ) : null}
           </p>
         ) : withdrawTxHash ? (
           <p className="text-sm text-[var(--color-success)]">

@@ -3,7 +3,7 @@ import { getAddress, isAddress, type Address } from 'viem';
 import type { ServerEnv } from '../env.js';
 import { createTokenOpsClients } from '../tokenops/clients.js';
 import {
-  readAirdropRecoveryStatus,
+  readAirdropRecoverySnapshot,
   withdrawAirdropToRecipient,
 } from '../tokenops/withdrawAirdrop.js';
 import { checkIssueApiAuth } from './auth.js';
@@ -27,7 +27,7 @@ export function withdrawRoutes(env: ServerEnv) {
     }
 
     try {
-      const status = await readAirdropRecoveryStatus(
+      const status = await readAirdropRecoverySnapshot(
         clients.publicClient,
         getAddress(raw),
       );

@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { loadEnv } from './env.js';
 import { issueRoutes } from './routes/issue.js';
+import { withdrawRoutes } from './routes/withdraw.js';
 
 const env = loadEnv();
 const app = new Hono();
@@ -22,6 +23,7 @@ app.get('/health', (c) =>
 );
 
 app.route('/api/airdrop', issueRoutes(env));
+app.route('/api/airdrop', withdrawRoutes(env));
 
 serve(
   {

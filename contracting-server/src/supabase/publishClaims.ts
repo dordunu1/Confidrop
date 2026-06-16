@@ -14,7 +14,7 @@ export async function publishCampaignClaimsServer(
     airdropAddress: Address;
     chainId: number;
     tokenSymbol?: string;
-    adminAddress?: Address;
+    operatorAddress?: Address;
     claims: PublishClaimInput[];
   },
 ): Promise<number> {
@@ -35,7 +35,7 @@ export async function publishCampaignClaimsServer(
       p_chain_id: params.chainId,
       p_token_symbol: params.tokenSymbol ?? null,
       p_claims: payload,
-      p_admin_address: params.adminAddress ?? null,
+      p_admin_address: params.operatorAddress ?? null,
     });
 
     if (error) {
@@ -52,7 +52,7 @@ export async function publishCampaignClaimsServer(
         chain_id: params.chainId,
         airdrop_address: params.airdropAddress.toLowerCase(),
         token_symbol: params.tokenSymbol ?? null,
-        admin_address: params.adminAddress?.toLowerCase() ?? null,
+        admin_address: params.operatorAddress?.toLowerCase() ?? null,
       },
       { onConflict: 'chain_id,airdrop_address' },
     )

@@ -53,7 +53,7 @@ export function WizardSection({
           {description}
         </p>
       ) : null}
-      <div className="mt-7 flex flex-col gap-7">{children}</div>
+      <div className="mt-7 flex flex-col items-start gap-7">{children}</div>
     </section>
   );
 }

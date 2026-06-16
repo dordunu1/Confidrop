@@ -8,6 +8,9 @@ export type IssueJobRequest = {
   airdropAddress: Address;
   chainId?: number;
   tokenSymbol?: string;
+  /** Connected wallet that created/funded — stored in Supabase for History. */
+  operatorAddress?: Address;
+  /** @deprecated Use operatorAddress. Kept for backward compatibility with older servers. */
   adminAddress?: Address;
   recipients: Array<{
     address: Address;
@@ -44,8 +47,8 @@ export function isIssueApiConfigured(): boolean {
   return Boolean(getIssueApiUrl());
 }
 
-export function shouldSuggestBackendIssue(recipientCount: number): boolean {
-  return isIssueApiConfigured() && recipientCount >= getIssueApiMinRecipients();
+export function shouldSuggestBackendIssue(_recipientCount?: number): boolean {
+  return isIssueApiConfigured();
 }
 
 function authHeaders(): HeadersInit {
@@ -72,7 +75,8 @@ export async function startIssueJob(body: IssueJobRequest): Promise<{ jobId: str
       airdropAddress: body.airdropAddress,
       chainId: body.chainId ?? SEPOLIA_CHAIN_ID,
       tokenSymbol: body.tokenSymbol,
-      adminAddress: body.adminAddress,
+      operatorAddress: body.operatorAddress ?? body.adminAddress,
+      adminAddress: body.operatorAddress ?? body.adminAddress,
       recipients: body.recipients,
     }),
   });

@@ -84,7 +84,8 @@ export type IssueJobInput = {
   airdropAddress: Address;
   chainId: number;
   tokenSymbol?: string;
-  adminAddress?: Address;
+  /** Creator wallet for Supabase History (not the on-chain claim authorizer). */
+  operatorAddress?: Address;
   recipients: IssueRecipientInput[];
 };
 

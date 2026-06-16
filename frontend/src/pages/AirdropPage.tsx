@@ -4,9 +4,7 @@ import type { Address } from 'viem';
 import { useAccount, usePublicClient } from 'wagmi';
 import toast from 'react-hot-toast';
 import {
-  encryptUint64,
   useCreateAndFundConfidentialAirdropAndGetAddress,
-  useSignClaimAuthorization,
 } from '@tokenops/sdk/fhe-airdrop/react';
 import { FLOW_PAGE_CLASS } from '@/lib/pageLayout';
 import { TOKENOPS_CONTRACTS, CONFIDENTIAL_DECIMALS } from '@/lib/contracts';
@@ -52,14 +50,16 @@ import { RecipientListEditor } from '@/components/recipients/RecipientListEditor
 import { TokenPairToolbar } from '@/components/tokens/TokenPairToolbar';
 import { useSelectedPair } from '@/hooks/useSelectedPair';
 import {
-  getIssueApiMinRecipients,
   getIssueJobStatus,
   isIssueApiConfigured,
   mapApiStatusToProgress,
-  shouldSuggestBackendIssue,
   sleep,
   startIssueJob,
 } from '@/lib/api/issueClaimsClient';
+import {
+  getAirdropClaimAdminAddress,
+  isSplitClaimAdmin,
+} from '@/lib/airdropClaimAdmin';
 
 const STEPS: WizardStepDef[] = [
   { id: 'operator', title: 'Set operator', subtitle: 'Approve factory' },
@@ -171,7 +171,6 @@ export function AirdropPage() {
   const [issued, setIssued] = useState<IssuedClaim[]>([]);
   const [issuing, setIssuing] = useState(false);
   const [issueProgress, setIssueProgress] = useState<IssueProgressState | null>(null);
-  const [useBackendIssue, setUseBackendIssue] = useState(false);
   const [manifestHostUrl, setManifestHostUrl] = useState('');
   const [supabasePublished, setSupabasePublished] = useState(false);
   const [publishingSupabase, setPublishingSupabase] = useState(false);
@@ -182,6 +181,12 @@ export function AirdropPage() {
   });
 
   const parsedFund = parseTokenAmount(fundAmount, dec);
+
+  const claimAdminAddress = useMemo(
+    () => (address ? getAirdropClaimAdminAddress(address) : null),
+    [address],
+  );
+  const splitClaimAdmin = isSplitClaimAdmin(address);
 
   const publishToSupabase = useCallback(
     async (claims: IssuedClaim[], quiet = false) => {
@@ -225,7 +230,6 @@ export function AirdropPage() {
     address: factory,
     encryptor: () => zamaSDK?.relayer,
   });
-  const signClaim = useSignClaimAuthorization();
 
   const operatorDone = isOperator === true;
   const campaignDone = Boolean(airdropAddress);
@@ -253,12 +257,6 @@ export function AirdropPage() {
     setCsv('');
     setStep('operator');
   }, [token]);
-
-  useEffect(() => {
-    if (shouldSuggestBackendIssue(recipients.length)) {
-      setUseBackendIssue(true);
-    }
-  }, [recipients.length]);
 
   const totalAllocation = useMemo(
     () => (recipients.length > 0 ? totalRecipientAmount(recipients) : 0n),
@@ -291,6 +289,7 @@ export function AirdropPage() {
 
   const onCreateCampaign = async () => {
     if (!address || !parsedFund || !zamaSDK?.relayer || !token) return;
+    const claimAdmin = getAirdropClaimAdminAddress(address);
     const now = Math.floor(Date.now() / 1000);
     const end = now + Number(daysOpen || 30) * 86400;
     try {
@@ -301,7 +300,7 @@ export function AirdropPage() {
           startTimestamp: now + 60,
           endTimestamp: end,
           canExtendClaimWindow: true,
-          admin: address,
+          admin: claimAdmin,
         },
         userSalt,
         amount: parsedFund,
@@ -347,55 +346,6 @@ export function AirdropPage() {
     [airdropAddress, publishToSupabase, selected?.symbol],
   );
 
-  const onIssueClaimsInBrowser = useCallback(async () => {
-    if (!airdropAddress || !zamaSDK?.relayer) return;
-    setIssuing(true);
-    const next: IssuedClaim[] = [];
-    const statuses: IssueStepStatus[] = recipients.map(() => 'pending');
-    setIssueProgress({ currentIndex: 0, statuses: [...statuses] });
-    try {
-      for (let i = 0; i < recipients.length; i++) {
-        const row = recipients[i]!;
-        statuses[i] = 'encrypting';
-        setIssueProgress({ currentIndex: i, statuses: [...statuses] });
-        const encrypted = await encryptUint64({
-          encryptor: zamaSDK.relayer,
-          contractAddress: airdropAddress,
-          userAddress: row.address,
-          value: row.amount,
-        });
-        statuses[i] = 'signing';
-        setIssueProgress({ currentIndex: i, statuses: [...statuses] });
-        const signature = await signClaim.mutateAsync({
-          airdropAddress,
-          recipient: row.address,
-          encryptedAmountHandle: encrypted.handle,
-        });
-        statuses[i] = 'done';
-        setIssueProgress({ currentIndex: i, statuses: [...statuses] });
-        next.push({
-          recipient: row.address,
-          amount: row.amountLabel,
-          encryptedInput: encrypted,
-          signature,
-        });
-      }
-      await finalizeIssuedClaims(next);
-    } catch (e) {
-      const failedIndex = statuses.findIndex((s) => s !== 'done');
-      if (failedIndex >= 0) {
-        statuses[failedIndex] = 'error';
-        setIssueProgress({ currentIndex: failedIndex, statuses: [...statuses] });
-      }
-      toast.error(humanizeError(e), { id: 'issue' });
-    } finally {
-      setIssuing(false);
-      if (statuses.every((s) => s === 'done')) {
-        setIssueProgress(null);
-      }
-    }
-  }, [airdropAddress, recipients, signClaim, zamaSDK?.relayer, finalizeIssuedClaims]);
-
   const onIssueClaimsViaBackend = useCallback(async () => {
     if (!airdropAddress) return;
     setIssuing(true);
@@ -405,7 +355,7 @@ export function AirdropPage() {
       const { jobId } = await startIssueJob({
         airdropAddress,
         tokenSymbol: selected?.symbol,
-        adminAddress: address,
+        operatorAddress: address,
         recipients: recipients.map((r) => ({
           address: r.address,
           amount: r.amount.toString(),
@@ -436,17 +386,16 @@ export function AirdropPage() {
   }, [airdropAddress, recipients, selected?.symbol, address, finalizeIssuedClaims]);
 
   const issueApiConfigured = isIssueApiConfigured();
-  const issueApiMinRecipients = getIssueApiMinRecipients();
-  const canUseBackendIssue =
-    issueApiConfigured && useBackendIssue && recipients.length >= issueApiMinRecipients;
 
   const onIssueClaims = useCallback(async () => {
-    if (canUseBackendIssue) {
-      await onIssueClaimsViaBackend();
-    } else {
-      await onIssueClaimsInBrowser();
+    if (!issueApiConfigured) {
+      toast.error(
+        'Airdrop issuing requires the contracting server. Set VITE_ISSUE_API_URL in your environment.',
+      );
+      return;
     }
-  }, [canUseBackendIssue, onIssueClaimsViaBackend, onIssueClaimsInBrowser]);
+    await onIssueClaimsViaBackend();
+  }, [issueApiConfigured, onIssueClaimsViaBackend]);
 
   const exportJson = () => {
     if (!airdropAddress) return;
@@ -604,14 +553,24 @@ export function AirdropPage() {
                   pair={selected}
                   actionLabel="create and fund this campaign"
                 />
-                <Button
-                  className="mt-5"
-                  loading={createCampaign.isPending}
-                  disabled={!operatorDone || !parsedFund || !canCreateAndFund}
-                  onClick={() => void onCreateCampaign()}
-                >
-                  Create & fund airdrop
-                </Button>
+                {splitClaimAdmin && claimAdminAddress && address ? (
+                  <p className="mt-4 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+                    Your wallet{' '}
+                    <span className="font-mono text-xs">{shortenAddress(address, 6, 4)}</span> deploys
+                    and funds. Claim authorizations are signed off-chain by{' '}
+                    <span className="font-mono text-xs">{shortenAddress(claimAdminAddress, 6, 4)}</span>{' '}
+                    (backend key). History still tracks campaigns under your connected wallet.
+                  </p>
+                ) : null}
+                <div className="confidrop-actions">
+                  <Button
+                    loading={createCampaign.isPending}
+                    disabled={!operatorDone || !parsedFund || !canCreateAndFund}
+                    onClick={() => void onCreateCampaign()}
+                  >
+                    Create & fund airdrop
+                  </Button>
+                </div>
               </ZamaGate>
             </WizardSection>
           )}
@@ -649,7 +608,7 @@ export function AirdropPage() {
           {step === 'issue' && (
             <WizardSection
               title="Step 4 — Issue claim authorizations"
-              description="Encrypt each allocation for its recipient and publish signed authorizations to the claim registry. Recipients open the campaign link, connect their wallet, and claim."
+              description="The contracting server encrypts each allocation and signs EIP-712 authorizations with the claim admin key, then publishes to the registry."
             >
               {!airdropAddress ? (
                 <p className="text-sm text-[var(--color-text-tertiary)]">Create a campaign first.</p>
@@ -687,64 +646,46 @@ export function AirdropPage() {
                       </p>
                     </div>
                   ) : null}
-                  {issueApiConfigured ? (
-                    <label className="confidrop-interactive-row mt-4 text-sm">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5"
-                        checked={useBackendIssue}
-                        onChange={(e) => setUseBackendIssue(e.target.checked)}
-                        disabled={issuing}
-                      />
-                      <span>
-                        <span className="font-semibold">Use backend issuing</span>
-                        <span className="mt-1 block text-[var(--color-text-secondary)]">
-                          {recipients.length >= issueApiMinRecipients
-                            ? `Recommended for ${recipients.length} recipients — no MetaMask popups per row.`
-                            : `Enable when you have ${issueApiMinRecipients}+ recipients (currently ${recipients.length}).`}
-                        </span>
-                      </span>
-                    </label>
-                  ) : null}
-                  {canUseBackendIssue ? (
+                  {!issueApiConfigured ? (
+                    <p className="text-sm text-[var(--color-error)]">
+                      Contracting server is not configured. Set{' '}
+                      <span className="font-mono text-xs">VITE_ISSUE_API_URL</span> (and{' '}
+                      <span className="font-mono text-xs">VITE_ISSUE_API_SECRET</span>) to issue
+                      claims.
+                    </p>
+                  ) : (
                     <>
-                      <Button
-                        className="mt-4 confidrop-backend-issue-btn"
-                        variant="secondary"
-                        loading={issuing}
-                        disabled={!canIssueClaims || issuing}
-                        onClick={() => void onIssueClaims()}
-                      >
-                        Issue all via backend
-                      </Button>
+                      <p className="text-sm text-[var(--color-text-secondary)]">
+                        Issuing always runs on the server — one encrypt + EIP-712 signature per
+                        recipient, signed by the claim admin key (
+                        {claimAdminAddress ? (
+                          <span className="font-mono text-xs">
+                            {shortenAddress(claimAdminAddress, 6, 4)}
+                          </span>
+                        ) : (
+                          '…'
+                        )}
+                        ). Your connected wallet is not prompted per row.
+                      </p>
+                      <div className="confidrop-actions">
+                        <Button
+                          className="confidrop-backend-issue-btn"
+                          loading={issuing}
+                          disabled={!canIssueClaims || issuing}
+                          onClick={() => void onIssueClaims()}
+                        >
+                          Issue all claim authorizations
+                        </Button>
+                      </div>
                       {issueProgress ? (
                         <IssueProgressPanel recipients={recipients} progress={issueProgress} />
                       ) : null}
                       {issued.length > 0 && !issueProgress ? (
-                        <p className="mt-3 text-sm text-[var(--color-success)]">
+                        <p className="text-sm text-[var(--color-success)]">
                           {issued.length} / {recipients.length} issued
                         </p>
                       ) : null}
                     </>
-                  ) : (
-                    <ZamaGate>
-                      <Button
-                        className="mt-4"
-                        loading={issuing}
-                        disabled={!canIssueClaims || issuing || !zamaSDK?.relayer}
-                        onClick={() => void onIssueClaims()}
-                      >
-                        Issue all claim authorizations
-                      </Button>
-                      {issueProgress ? (
-                        <IssueProgressPanel recipients={recipients} progress={issueProgress} />
-                      ) : null}
-                      {issued.length > 0 && !issueProgress ? (
-                        <p className="mt-3 text-sm text-[var(--color-success)]">
-                          {issued.length} / {recipients.length} issued
-                        </p>
-                      ) : null}
-                    </ZamaGate>
                   )}
                 </>
               )}
@@ -786,9 +727,10 @@ export function AirdropPage() {
                           )
                         : '—'}
                     </p>
-                    <Button
-                      size="sm"
-                      onClick={() => {
+                    <div className="confidrop-actions">
+                      <Button
+                        size="sm"
+                        onClick={() => {
                         if (!airdropAddress) return;
                         const url = buildCampaignClaimUrl(
                           airdropAddress,
@@ -802,22 +744,25 @@ export function AirdropPage() {
                     >
                       Copy campaign link
                     </Button>
+                    </div>
                   </div>
 
                   {isSupabasePublishConfigured() ? (
-                    <Button
-                      className="mt-4"
-                      variant="secondary"
-                      loading={publishingSupabase}
-                      onClick={() => void publishToSupabase(issued)}
-                    >
-                      Republish claims
-                    </Button>
-                  ) : null}
-
-                  {!isSupabasePublishConfigured() ? (
+                    <div className="confidrop-actions">
+                      <Button
+                        variant="secondary"
+                        loading={publishingSupabase}
+                        onClick={() => void publishToSupabase(issued)}
+                      >
+                        Republish claims
+                      </Button>
+                      <Button variant="secondary" onClick={() => exportJson()}>
+                        Download admin backup JSON (local only, includes cleartext amounts)
+                      </Button>
+                    </div>
+                  ) : (
                     <>
-                      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      <div className="confidrop-actions confidrop-actions--row">
                         <Button
                           variant="secondary"
                           onClick={() => {
@@ -840,31 +785,31 @@ export function AirdropPage() {
                       </div>
 
                       <Input
-                        className="mt-4"
+                        className="mt-4 w-full max-w-xl"
                         label="Manifest URL (after hosting)"
                         placeholder="https://gist.githubusercontent.com/…/campaign.json"
                         value={manifestHostUrl}
                         onChange={(e) => setManifestHostUrl(e.target.value)}
                         hint="Paste the public URL, then copy the campaign link again so it includes ?manifest="
                       />
-                      <Button
-                        className="mt-2"
-                        size="sm"
-                        variant="secondary"
-                        disabled={!airdropAddress || !manifestHostUrl.trim()}
-                        onClick={() => {
-                          if (!airdropAddress || !manifestHostUrl.trim()) return;
-                          saveManifestUrl(airdropAddress, manifestHostUrl.trim());
-                          toast.success('Manifest URL saved — campaign link now includes it');
-                        }}
-                      >
-                        Save manifest URL
-                      </Button>
+                      <div className="confidrop-actions">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={!airdropAddress || !manifestHostUrl.trim()}
+                          onClick={() => {
+                            if (!airdropAddress || !manifestHostUrl.trim()) return;
+                            saveManifestUrl(airdropAddress, manifestHostUrl.trim());
+                            toast.success('Manifest URL saved — campaign link now includes it');
+                          }}
+                        >
+                          Save manifest URL
+                        </Button>
+                        <Button variant="secondary" onClick={() => exportJson()}>
+                          Download admin backup JSON (local only, includes cleartext amounts)
+                        </Button>
+                      </div>
                     </>
-                  ) : (
-                    <Button className="mt-4" variant="secondary" onClick={() => exportJson()}>
-                      Download admin backup JSON (local only, includes cleartext amounts)
-                    </Button>
                   )}
 
                   <details className="mt-6 text-sm">

@@ -9,6 +9,7 @@ type IssueRequestBody = {
   airdropAddress?: string;
   chainId?: number;
   tokenSymbol?: string;
+  operatorAddress?: string;
   adminAddress?: string;
   recipients?: Array<{ address?: string; amount?: string; amountLabel?: string }>;
 };
@@ -39,25 +40,14 @@ function parseRecipients(raw: IssueRequestBody['recipients']): IssueRecipientInp
   });
 }
 
-function checkAuth(c: { req: { header: (name: string) => string | undefined } }, env: ServerEnv): Response | null {
-  if (!env.issueApiSecret) return null;
-  const header = c.req.header('Authorization');
-  const expected = `Bearer ${env.issueApiSecret}`;
-  if (header !== expected) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-  return null;
-}
+import { checkIssueApiAuth } from './auth.js';
 
 export function issueRoutes(env: ServerEnv) {
   const app = new Hono();
   const clients = createTokenOpsClients(env);
 
   app.post('/issue', async (c) => {
-    const authError = checkAuth(c, env);
+    const authError = checkIssueApiAuth(c, env);
     if (authError) return authError;
 
     let body: IssueRequestBody;
@@ -79,15 +69,15 @@ export function issueRoutes(env: ServerEnv) {
       return c.json({ error: e instanceof Error ? e.message : 'Invalid recipients' }, 400);
     }
 
-    const adminRaw = body.adminAddress;
-    const adminAddress =
-      adminRaw && isAddress(adminRaw) ? getAddress(adminRaw) : clients.adminAddress;
+    const operatorRaw = body.operatorAddress ?? body.adminAddress;
+    const operatorAddress =
+      operatorRaw && isAddress(operatorRaw) ? getAddress(operatorRaw) : undefined;
 
     const input: IssueJobInput = {
       airdropAddress: getAddress(airdropRaw),
       chainId: body.chainId ?? env.chainId,
       tokenSymbol: body.tokenSymbol,
-      adminAddress,
+      operatorAddress,
       recipients,
     };
 
@@ -107,7 +97,7 @@ export function issueRoutes(env: ServerEnv) {
   });
 
   app.get('/issue/:jobId', (c) => {
-    const authError = checkAuth(c, env);
+    const authError = checkIssueApiAuth(c, env);
     if (authError) return authError;
 
     const jobId = c.req.param('jobId');

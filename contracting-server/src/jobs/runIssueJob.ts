@@ -9,7 +9,7 @@ export async function runIssueJob(
   env: ServerEnv,
   deps: TokenOpsClients,
 ): Promise<void> {
-  const { airdropAddress, chainId, tokenSymbol, adminAddress, recipients } = job.input;
+  const { airdropAddress, chainId, tokenSymbol, operatorAddress, recipients } = job.input;
 
   jobStore.update(job.id, { status: 'running', currentIndex: 0 });
 
@@ -40,7 +40,7 @@ export async function runIssueJob(
       airdropAddress,
       chainId,
       tokenSymbol,
-      adminAddress: adminAddress ?? deps.adminAddress,
+      operatorAddress,
       claims: issued,
     });
 

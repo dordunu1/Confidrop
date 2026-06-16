@@ -1,24 +1,26 @@
 # ConfiDrop contracting server
 
-Server-side **airdrop claim issuing** for ConfiDrop. When an admin has more than a few recipients, the frontend calls this service instead of running encrypt + EIP-712 sign in the browser.
+Server-side **airdrop claim issuing** for ConfiDrop. Step 4 of the Airdrop wizard **always** delegates here when `VITE_ISSUE_API_URL` is set (any recipient count).
 
-## When it is used
+## Roles
 
-| Condition | Issuing path |
-|-----------|----------------|
-| `VITE_ISSUE_API_URL` **not set** | Browser (MetaMask per recipient) |
-| Recipients **&lt;** `VITE_ISSUE_API_MIN_RECIPIENTS` (default **6**) | Browser |
-| Recipients **≥** threshold **and** API URL set | **This server** |
+| Role | Where | What |
+|------|--------|------|
+| **Operator** | Connected wallet (Ledger, MetaMask, …) | Set factory operator, create & fund campaign |
+| **Claim authorizer** | `ADMIN_PRIVATE_KEY` on this server | FHE encrypt + EIP-712 sign per recipient; `withdraw()` after claim window |
+| **Recipient** | Their wallet | Claim on-chain |
 
-The Airdrop wizard Step 4 shows a **“Use backend issuing”** toggle. It auto-enables when the recipient count meets the threshold.
+On-chain `params.admin` at deploy = `VITE_AIRDROP_CLAIM_ADMIN_ADDRESS` (frontend). That address must match `ADMIN_PRIVATE_KEY` here.
+
+Supabase `campaigns.admin_address` = **operator wallet** (for History), passed as `operatorAddress` from the frontend.
 
 ## What the server does
 
 For each recipient:
 
 1. `encryptUint64` via Zama **RelayerNode** (same relayer-web-proxy URL as the frontend)
-2. `signClaimAuthorization` with `ADMIN_PRIVATE_KEY` (same wallet as campaign admin)
-3. Publish encrypted claims + **admin address** to Supabase
+2. `signClaimAuthorization` with `ADMIN_PRIVATE_KEY`
+3. Publish encrypted claims + operator address to Supabase
 
 The browser polls `GET /api/airdrop/issue/:jobId` until the job completes.
 
@@ -28,61 +30,50 @@ Copy `.env.example` → `.env`. Required:
 
 | Variable | Description |
 |----------|-------------|
-| `RPC_URL` | Sepolia RPC (Alchemy/Infura recommended) |
-| `CHAIN_ID` | `11155111` |
-| `ADMIN_PRIVATE_KEY` | **Same wallet** as MetaMask admin for airdrops |
+| `RPC_URL` | Sepolia JSON-RPC |
+| `ADMIN_PRIVATE_KEY` | Claim authorizer key — must match `VITE_AIRDROP_CLAIM_ADMIN_ADDRESS` |
 | `RELAYER_WEB_ORIGIN` | Same as frontend `VITE_RELAYER_WEB_ORIGIN` |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role (server only) |
-| `ISSUE_API_SECRET` | Bearer token; set same value in frontend `VITE_ISSUE_API_SECRET` |
-| `ALLOWED_ORIGINS` | Comma-separated frontend origins (CORS) |
+| `ISSUE_API_SECRET` | Bearer token; same as frontend `VITE_ISSUE_API_SECRET` |
 
-Optional: `SUPABASE_PUBLISH_KEY` if using `publish_campaign_claims` RPC instead of direct upsert.
+Optional: `SUPABASE_PUBLISH_KEY`, `ALLOWED_ORIGINS`, `CHAIN_ID`, `PORT`.
 
-## Local development
+## Local dev
 
 ```bash
-cd tokenops/tokenops-x/contracting-server
-cp .env.example .env   # fill secrets
 npm install
-npm run dev            # http://localhost:8787
+cp .env.example .env
+npm run dev   # http://localhost:8787
 ```
 
-Frontend:
+Frontend `.env`:
 
 ```env
 VITE_ISSUE_API_URL=http://localhost:8787
-VITE_ISSUE_API_MIN_RECIPIENTS=6
 VITE_ISSUE_API_SECRET=<same as ISSUE_API_SECRET>
+VITE_AIRDROP_CLAIM_ADMIN_ADDRESS=0x...   # address of ADMIN_PRIVATE_KEY
 ```
 
-## Deploy on Railway
+## Railway deploy
 
-1. **New service** → connect GitHub repo `dordunu1/Confidrop`
-2. **Root directory:** `tokenops/tokenops-x/contracting-server`
-3. Add all variables from `.env.example` (use Railway secrets, not committed `.env`)
-4. Deploy → copy public URL
-5. Set frontend `VITE_ISSUE_API_URL` to that URL (Netlify env)
-
-`railway.toml` configures health check on `/health`.
+1. New service → root directory: `contracting-server`
+2. Set env from `.env.example`
+3. Copy public URL → `VITE_ISSUE_API_URL` on Netlify
 
 ## API
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/health` | Liveness |
-| `POST` | `/api/airdrop/issue` | Start job → `202 { jobId, total }` |
-| `GET` | `/api/airdrop/issue/:jobId` | Poll progress / final `issued` payload |
+`POST /api/airdrop/issue` — body includes `airdropAddress`, `operatorAddress`, `recipients[]` with uint64 `amount` strings.
 
-`POST` body includes `airdropAddress`, `tokenSymbol`, `adminAddress`, `recipients[]` with uint64 `amount` strings.
+`GET /api/airdrop/issue/:jobId` — job status + per-row progress.
 
-## Security notes
+`GET /api/airdrop/:airdropAddress/recovery-status` — claim window end time and whether recovery is allowed (`hasClaimEnded`).
+
+`POST /api/airdrop/withdraw` — body: `{ airdropAddress, recipientAddress }`. Signs `withdraw(recipientAddress)` with the claim admin key after the claim window ends; waits for receipt. Use the operator’s connected wallet as `recipientAddress`.
+
+Auth: `Authorization: Bearer <ISSUE_API_SECRET>` when secret is configured.
+
+## Security
 
 - Never expose `ADMIN_PRIVATE_KEY` or `SUPABASE_SERVICE_ROLE_KEY` in `VITE_*` vars
-- `ADMIN_PRIVATE_KEY` must match the wallet that created the airdrop clone on-chain
-- Protect `POST /api/airdrop/issue` with `ISSUE_API_SECRET` in production
-
-## Related docs
-
-- [CONFIDROP_SERVER_SIDE_ISSUING.md](../CONFIDROP_SERVER_SIDE_ISSUING.md) — full design
-- [../supabase/README.md](../supabase/README.md) — registry + admin tracking migrations
+- Rotate `ISSUE_API_SECRET` if leaked

@@ -50,10 +50,11 @@ flowchart TB
   UI -->|vesting / disperse| Vesting
   UI -->|disperse| Disperse
   UI -->|anon key — read RPCs| DB
-  UI -->|small lists — browser issue| Relayer
-  UI -->|6+ recipients — POST + poll| API
+  UI -->|Step 4 issue — POST + poll| API
+  UI -->|reveal / claim / decrypt| Relayer
   API --> Relayer
-  API -->|service role — publish| DB
+  API -->|service role — publish + withdraw state| DB
+  API -->|withdraw tx| Campaign
   UI -->|claim / vest| Campaign
   UI -->|claim| Vesting
   Recipient -->|decrypt + claim| Relayer
@@ -62,7 +63,7 @@ flowchart TB
 | Layer | Host | Role |
 |-------|------|------|
 | **Frontend** | Netlify | Wizards (airdrop, vesting, disperse), claim UI, decrypt, history |
-| **Contracting server** | Railway | Server-side encrypt + EIP-712 sign + registry publish for large recipient lists |
+| **Contracting server** | Railway | Server-side encrypt + EIP-712 sign, registry publish, and airdrop withdraw |
 | **Claim registry** | Supabase | Encrypted claim rows, vesting schedules, claim history, admin campaign tracking |
 | **On-chain** | Sepolia | TokenOps audited factory, per-campaign clones, vesting managers, disperse |
 | **FHE** | Zama relayer | `encryptUint64` / decrypt in browser or on server |
@@ -77,12 +78,18 @@ The registry stores **encrypted authorizations only** — no cleartext amounts. 
 sequenceDiagram
   participant Admin as Admin browser
   participant UI as Airdrop / Vesting wizard
+  participant API as Contracting server
   participant DB as Supabase
   participant Recipient as Recipient browser
   participant Chain as Sepolia campaign
 
-  Admin->>UI: Issue claims or create vesting schedule
-  UI->>DB: publish_campaign_claims / publish_vesting_schedule
+  Admin->>UI: Issue claims (airdrop) or create vesting schedule
+  alt Airdrop — Step 4
+    UI->>API: POST /api/airdrop/issue
+    API->>DB: publish claims + operator_address
+  else Vesting
+    UI->>DB: publish_vesting_schedule
+  end
   Note over DB: encrypted_handle + signature + admin_address
   Admin->>Recipient: Share /claim?airdrop=0x… link
   Recipient->>UI: Connect wallet
@@ -104,27 +111,18 @@ sequenceDiagram
 | `admin_address` | **Operator wallet** that created the campaign (History). On-chain claim authorizer may differ (`VITE_AIRDROP_CLAIM_ADMIN_ADDRESS`). |
 | ~~amount~~ | **Never stored** |
 
-**Demo vs production publish**
+**How data gets into the registry**
 
 ```mermaid
 flowchart LR
-  subgraph demo [Demo / bounty]
-    A1[Admin browser] -->|anon + publish key| R1[publish_campaign_claims]
-    R1 --> DB[(Postgres)]
-    C1[Recipient] -->|anon key| R2[read RPCs]
-    R2 --> DB
-  end
-
-  subgraph prod [Production]
-    A2[Operator wallet] -->|Steps 1–3| UI[Airdrop wizard]
-    UI -->|Step 4 issue| S2[Contracting server]
-    S2 -->|service role| DB2[(Postgres)]
-    C2[Recipient] -->|anon key| R4[read RPCs]
-    R4 --> DB2
-  end
+  Op[Operator wallet] -->|Steps 1–3 on-chain| UI[Airdrop wizard]
+  UI -->|Step 4 issue| API[Contracting server]
+  API -->|service role| DB[(Supabase Postgres)]
+  R[Recipient wallet] --> Claim[Claim / History UI]
+  Claim -->|anon key read RPCs| DB
 ```
 
-**Supabase setup:** create a project, run SQL migrations under `supabase/migrations/` in filename order, rotate `claim_publish_key` in the dashboard, then set `VITE_SUPABASE_*` in the frontend env.
+**Supabase setup:** create a project, run SQL migrations under `supabase/migrations/` in filename order, then set `VITE_SUPABASE_*` and contracting-server env vars.
 
 ---
 

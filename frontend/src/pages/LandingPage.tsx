@@ -211,9 +211,9 @@ export function LandingPage() {
             <section className="landing-hero landing-hero--centered landing-reveal landing-reveal--hero">
               <p className="landing-kicker">ConfiDrop · private allocations</p>
               <h1>
-                <span className="landing-hero__line">Fund the campaign.</span>
+                <span className="landing-hero__line">Distribute tokens,</span>
                 <span className="landing-hero__line landing-hero__line--accent">
-                  Recipients reveal their own.
+                  keep the allocations private.
                 </span>
               </h1>
               <p className="landing-hero__lead">
@@ -487,33 +487,36 @@ export function LandingPage() {
 
         <div className="landing-zone landing-zone--close">
           <div className="landing-zone__inner">
-        <section className="landing-final-cta landing-reveal">
-          <div className="landing-final-cta__watermark" aria-hidden="true">
-            <HugeiconsIcon icon={Shield01Icon} size={240} />
+            <section className="landing-final-cta landing-reveal">
+              <div className="landing-final-cta__watermark" aria-hidden="true">
+                <HugeiconsIcon icon={Shield01Icon} size={240} />
+              </div>
+              <h2>Run confidential distributions without exposing who got how much.</h2>
+              <p>
+                Choose admin or recipient mode, fund a campaign with encrypted amounts, and share one
+                claim link. Airdrops, vesting, and bulk disperse—all on Sepolia with ERC-7984 tokens.
+              </p>
+              <div className="landing-final-cta__actions">
+                <Button onClick={handleOpenApp}>
+                  Launch app
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
+                </Button>
+                <Button variant="secondary" onClick={() => enterAsRecipient('/claim')}>
+                  Claim as recipient
+                </Button>
+              </div>
+            </section>
           </div>
-          <h2>Run confidential distributions without exposing who got how much.</h2>
-          <p>
-            Choose admin or recipient mode, fund a campaign with encrypted amounts, and share one
-            claim link. Airdrops, vesting, and bulk disperse—all on Sepolia with ERC-7984 tokens.
-          </p>
-          <div className="landing-final-cta__actions">
-            <Button onClick={handleOpenApp}>
-              Launch app
-              <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-            </Button>
-            <Button variant="secondary" onClick={() => enterAsRecipient('/claim')}>
-              Claim as recipient
-            </Button>
-          </div>
-        </section>
 
-        <footer className="landing-mega-footer landing-reveal" aria-label="ConfiDrop footer wordmark">
-          <p>Confidential distributions, sealed by design.</p>
-          <div className="landing-mega-footer__wordmark" aria-hidden="true">
-            <strong>CONFIDROP</strong>
-          </div>
-        </footer>
-          </div>
+          <footer
+            className="landing-mega-footer landing-mega-footer--fullbleed landing-reveal"
+            aria-label="ConfiDrop footer wordmark"
+          >
+            <p>Confidential distributions, sealed by design.</p>
+            <div className="landing-mega-footer__wordmark" aria-hidden="true">
+              <strong>CONFIDROP</strong>
+            </div>
+          </footer>
         </div>
       </main>
     </div>

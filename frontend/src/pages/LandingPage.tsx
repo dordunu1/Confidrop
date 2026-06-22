@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowRight01Icon,
@@ -128,12 +128,15 @@ const HOW_STEPS = [
   },
 ] as const;
 
+const TRUST_BADGES = ['TokenOps SDK', 'Zama Protocol', 'ERC-7984'] as const;
+
 const revealDelayStyle = (index: number) => ({ '--reveal-index': index } as CSSProperties);
 
 export function LandingPage() {
   const navigate = useNavigate();
   const { role, enterAsIssuer, enterAsRecipient, selectRole } = useAppRole();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const howItWorksRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const revealItems = Array.from(document.querySelectorAll<HTMLElement>('.landing-reveal'));
@@ -173,48 +176,126 @@ export function LandingPage() {
     selectRole(next);
   };
 
+  const scrollToHowItWorks = () => {
+    howItWorksRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="landing-page-shell min-h-[100dvh] bg-[var(--color-bg-light)]">
       {pickerOpen ? (
         <RolePickerModal onSelect={handlePickerSelect} onClose={() => setPickerOpen(false)} />
       ) : null}
 
-      <header className="landing-nav mx-auto flex max-w-[96rem] items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="landing-brand"
-          aria-label="ConfiDrop home"
-        >
-          <span className="landing-brand__mark">C</span>
-          <span>ConfiDrop</span>
-        </button>
-        <Button size="sm" variant="secondary" onClick={handleOpenApp}>
-          Open app
-        </Button>
-      </header>
+      <div className="landing-top">
+        <header className="landing-nav landing-nav--float glass-card">
+          <div className="landing-nav__inner">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="landing-brand"
+              aria-label="ConfiDrop home"
+            >
+              <span className="landing-brand__mark">C</span>
+              <span>ConfiDrop</span>
+            </button>
+            <Button size="sm" onClick={handleOpenApp}>
+              Launch app
+            </Button>
+          </div>
+        </header>
+      </div>
 
       <main className="landing-main">
         <div className="landing-zone landing-zone--intro">
           <div className="landing-zone__inner">
-        <section className="landing-hero landing-reveal landing-reveal--hero">
-          <div className="landing-hero__copy">
-            <p className="landing-kicker">TokenOps SDK / Zama Protocol / ERC-7984</p>
-            <h1>Private token distributions that look as serious as the treasury behind them.</h1>
-            <p className="landing-hero__lead">
-              Launch private allocations for teams, investors, contributors, and communities
-              without turning your recipient list into public intelligence.
-            </p>
-            <div className="landing-hero__actions">
-              <Button className="gap-2" onClick={handleOpenApp}>
-                Launch ConfiDrop
-                <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-              </Button>
-              <Button variant="secondary" onClick={() => enterAsRecipient('/claim')}>
-                Claim as recipient
-              </Button>
-            </div>
-            <div className="landing-avatar-proof" aria-label="Recipient privacy proof">
+            <section className="landing-hero landing-hero--centered landing-reveal landing-reveal--hero">
+              <p className="landing-kicker">ConfiDrop · private allocations</p>
+              <h1>
+                <span className="landing-hero__line">Fund the campaign.</span>
+                <span className="landing-hero__line landing-hero__line--accent">
+                  Recipients reveal their own.
+                </span>
+              </h1>
+              <p className="landing-hero__lead">
+                Airdrops, vesting, and bulk payouts for teams and treasuries — each wallet decrypts
+                only its allocation while settlement stays verifiable onchain.
+              </p>
+              <div className="landing-hero__actions">
+                <Button className="gap-2" onClick={handleOpenApp}>
+                  Launch app
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
+                </Button>
+                <Button variant="secondary" onClick={scrollToHowItWorks}>
+                  How ConfiDrop works
+                </Button>
+              </div>
+              <div className="landing-trust-row" aria-label="Built with">
+                {TRUST_BADGES.map((badge) => (
+                  <span key={badge} className="landing-trust-row__item">
+                    {badge}
+                  </span>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div className="landing-zone landing-zone--story">
+          <div className="landing-zone__inner">
+            <section className="landing-product-preview landing-reveal" aria-label="ConfiDrop app preview">
+              <div className="landing-section__header landing-section__header--center">
+                <p className="landing-kicker">The app</p>
+                <h2>See ConfiDrop in action.</h2>
+                <p>
+                  Airdrops, vesting, bulk disperse, and recipient claims — wired on Sepolia with
+                  encrypted allocation amounts.
+                </p>
+              </div>
+              <div className="landing-hero__visual" aria-hidden>
+                <LandingAdminPreview />
+              </div>
+            </section>
+
+            <section
+              ref={howItWorksRef}
+              id="how-it-works"
+              className="landing-section landing-timeline-section landing-reveal"
+              aria-label="How ConfiDrop works"
+            >
+              <div className="landing-section__header landing-section__header--center">
+                <p className="landing-kicker">How it works</p>
+                <h2>From confidential asset to claim-ready campaign.</h2>
+                <p>
+                  Three steps on Sepolia — choose the confidential asset, compose encrypted
+                  allocations, then share a private claim path with recipients.
+                </p>
+              </div>
+              <ol className="landing-timeline">
+                {HOW_STEPS.map((item, index) => (
+                  <li key={item.step} className="landing-reveal-child" style={revealDelayStyle(index)}>
+                    <span>{item.step}</span>
+                    <div>
+                      <h3>{item.title}</h3>
+                      <p>{item.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <section
+              className="landing-proof-strip landing-reveal landing-reveal--group"
+              aria-label="ConfiDrop highlights"
+            >
+              {PROOF_POINTS.map((item, index) => (
+                <div key={item.value} className="landing-reveal-child" style={revealDelayStyle(index)}>
+                  <strong>{item.value}</strong>
+                  <span>{item.label}</span>
+                </div>
+              ))}
+            </section>
+
+            <div className="landing-avatar-proof landing-avatar-proof--section landing-reveal" aria-label="Recipient privacy proof">
               <div className="landing-avatar-stack">
                 {AVATAR_STACK.map((avatar) => (
                   <span
@@ -230,29 +311,7 @@ export function LandingPage() {
                 Built for recipient-heavy campaigns where people should feel included, not exposed.
               </p>
             </div>
-          </div>
 
-          <div className="landing-hero__visual" aria-hidden>
-            <LandingAdminPreview />
-          </div>
-        </section>
-
-        <section
-          className="landing-proof-strip landing-reveal landing-reveal--group"
-          aria-label="ConfiDrop highlights"
-        >
-          {PROOF_POINTS.map((item, index) => (
-            <div key={item.value} className="landing-reveal-child" style={revealDelayStyle(index)}>
-              <strong>{item.value}</strong>
-              <span>{item.label}</span>
-            </div>
-          ))}
-        </section>
-          </div>
-        </div>
-
-        <div className="landing-zone landing-zone--story">
-          <div className="landing-zone__inner">
         <section className="landing-allocation-map landing-reveal" aria-label="Private allocation flow">
           <div className="landing-section__header">
             <p className="landing-kicker">Allocation map</p>
@@ -423,24 +482,6 @@ export function LandingPage() {
             })}
           </div>
         </section>
-
-        <section className="landing-section landing-timeline-section landing-reveal">
-          <div className="landing-section__header landing-section__header--center">
-            <p className="landing-kicker">Operator rhythm</p>
-            <h2>From private allocation file to claim-ready campaign.</h2>
-          </div>
-          <ol className="landing-timeline">
-            {HOW_STEPS.map((item, index) => (
-              <li key={item.step} className="landing-reveal-child" style={revealDelayStyle(index)}>
-                <span>{item.step}</span>
-                <div>
-                  <h3>{item.title}</h3>
-                  <p>{item.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
           </div>
         </div>
 
@@ -457,11 +498,11 @@ export function LandingPage() {
           </p>
           <div className="landing-final-cta__actions">
             <Button onClick={handleOpenApp}>
-              Choose your role
+              Launch app
               <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
             </Button>
-            <Button variant="secondary" onClick={() => enterAsIssuer('/airdrop')}>
-              Start an airdrop
+            <Button variant="secondary" onClick={() => enterAsRecipient('/claim')}>
+              Claim as recipient
             </Button>
           </div>
         </section>

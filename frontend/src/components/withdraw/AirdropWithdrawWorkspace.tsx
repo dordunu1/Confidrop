@@ -16,9 +16,7 @@ import { humanizeError } from '@/lib/humanizeError';
 import { iconSlugFromSymbol } from '@/lib/tokenIcons';
 import { shortenAddress } from '@/lib/utils';
 import { TokenAvatar } from '@/components/tokens/TokenAvatar';
-import { DetailCardsPanel } from '@/components/ui/DetailCardsPanel';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 
 function formatWindowEnd(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toLocaleString(undefined, {
@@ -190,74 +188,58 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
     return Math.round((claimProgress.claimedCount / claimProgress.recipientCount) * 100);
   }, [claimProgress]);
 
-  const detailItems = [
-    {
-      id: 'token',
-      label: 'Token',
-      value: (
-        <span className="inline-flex items-center gap-2">
-          <TokenAvatar
-            label={symbol}
-            shielded
-            iconSlug={iconSlugFromSymbol(symbol)}
-            size="sm"
-          />
-          {symbol}
-        </span>
-      ),
-    },
-    {
-      id: 'campaign',
-      label: 'Campaign',
-      value: shortenAddress(campaign.airdropAddress, 10, 8),
-      mono: true,
-    },
-    {
-      id: 'created',
-      label: 'Created',
-      value: formatActivityDateShort(campaign.createdAt),
-    },
-    {
-      id: 'recipients',
-      label: 'Recipients claimed',
-      value: claimProgress
-        ? `${claimProgress.claimedCount} / ${claimProgress.recipientCount}`
-        : loadingStatus
-          ? 'Checking…'
-          : '—',
-    },
-    {
-      id: 'window',
-      label: 'Claim window ends',
-      value: status ? formatWindowEnd(status.endTime) : loadingStatus ? 'Checking…' : '—',
-    },
-    {
-      id: 'status',
-      label: 'Withdraw status',
-      value: (
+  const claimedLabel = claimProgress
+    ? `${claimProgress.claimedCount} / ${claimProgress.recipientCount}`
+    : loadingStatus
+      ? 'Checking…'
+      : '—';
+
+  const windowEndLabel = status
+    ? formatWindowEnd(status.endTime)
+    : loadingStatus
+      ? 'Checking…'
+      : '—';
+
+  return (
+    <div className="withdraw-campaign-panel">
+      <header className="withdraw-campaign-panel__header">
+        <TokenAvatar
+          label={symbol}
+          shielded
+          iconSlug={iconSlugFromSymbol(symbol)}
+          size="md"
+        />
+        <div className="min-w-0 flex-1">
+          <h2 className="withdraw-campaign-panel__title">{symbol}</h2>
+          <p
+            className="withdraw-campaign-panel__address"
+            title={campaign.airdropAddress}
+          >
+            {shortenAddress(campaign.airdropAddress, 12, 10)}
+          </p>
+        </div>
         <span className={`admin-history-status admin-history-status--${statusBadge.tone}`}>
           {statusBadge.label}
         </span>
-      ),
-    },
-    ...(withdrawnRecipient
-      ? [
-          {
-            id: 'withdrawn-to',
-            label: 'Withdrawn to',
-            value: shortenAddress(withdrawnRecipient, 10, 8),
-            mono: true,
-          },
-        ]
-      : []),
-  ];
+      </header>
 
-  return (
-    <>
-      <DetailCardsPanel items={detailItems} />
+      <div className="admin-history-stats withdraw-campaign-panel__stats">
+        <div>
+          <span>Recipients claimed</span>
+          <strong>{claimedLabel}</strong>
+        </div>
+        <div>
+          <span>Claim window ends</span>
+          <strong className="withdraw-campaign-panel__stat-date">{windowEndLabel}</strong>
+        </div>
+        <div>
+          <span>Created</span>
+          <strong>{formatActivityDateShort(campaign.createdAt)}</strong>
+        </div>
+      </div>
 
       {claimProgress && claimProgress.recipientCount > 0 ? (
-        <div className="w-full max-w-xl">
+        <div className="withdraw-campaign-panel__progress">
           <div className="mb-2 flex items-center justify-between gap-3 text-xs">
             <span className="font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
               Claim progress
@@ -273,88 +255,102 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
         </div>
       ) : null}
 
-      {canExtend ? (
-        <div className="confidrop-panel-inset w-full max-w-2xl px-4 py-4">
-          <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-            Extend claim window
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-            Add more time for recipients to claim. The contracting server signs with the same claim
-            admin key used for issuing and withdrawal.
-            {status?.hasClaimEnded
-              ? ' This will reopen claims after the previous window ended.'
-              : null}
-          </p>
-          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end">
-            <Input
-              className="sm:max-w-[160px]"
-              label="Additional days"
-              type="number"
-              min={1}
-              max={365}
-              value={extendDays}
-              onChange={(e) => setExtendDays(e.target.value)}
-              hint="Added after the current end time (or now if already ended)."
-            />
-            <Button
-              variant="secondary"
-              loading={extending}
-              disabled={extending || loadingStatus}
-              onClick={() => void onExtend()}
-            >
-              Extend claim window
-            </Button>
-          </div>
-          {extendTxHash ? (
-            <p className="mt-3 text-sm text-[var(--color-success)]">
-              Extension submitted.{' '}
-              <a
-                href={sepoliaTxUrl(extendTxHash)}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-2"
-              >
-                View transaction
-              </a>
+      <div className="withdraw-action-grid">
+        {canExtend ? (
+          <section className="withdraw-action-card">
+            <p className="withdraw-action-card__title">Extend claim window</p>
+            <p className="withdraw-action-card__body">
+              Add more time for recipients to claim. Signed by the claim admin key on your
+              contracting server.
+              {status?.hasClaimEnded
+                ? ' This will reopen claims after the previous window ended.'
+                : null}
             </p>
-          ) : null}
-        </div>
-      ) : null}
+            <div className="withdraw-action-card__controls">
+              <div className="withdraw-extend-field">
+                <div className="withdraw-extend-field__row">
+                  <div>
+                    <label className="withdraw-extend-field__label" htmlFor="extend-days">
+                      Additional days
+                    </label>
+                    <input
+                      id="extend-days"
+                      className="confidrop-input withdraw-extend-field__input"
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={extendDays}
+                      onChange={(e) => setExtendDays(e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    variant="secondary"
+                    loading={extending}
+                    disabled={extending || loadingStatus}
+                    onClick={() => void onExtend()}
+                  >
+                    Extend window
+                  </Button>
+                </div>
+                <p className="withdraw-extend-field__hint">
+                  Added after the current end time (or now if already ended).
+                </p>
+              </div>
+            </div>
+            {extendTxHash ? (
+              <p className="withdraw-action-card__success">
+                Extension submitted.{' '}
+                <a
+                  href={sepoliaTxUrl(extendTxHash)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  View transaction
+                </a>
+              </p>
+            ) : null}
+          </section>
+        ) : null}
 
-      <div className="confidrop-panel-inset w-full max-w-2xl px-4 py-4">
-        {!apiConfigured ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            Set <span className="font-mono text-xs">VITE_ISSUE_API_URL</span> on this deployment to
-            enable withdrawals.
-          </p>
-        ) : loadingStatus ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">Checking claim window…</p>
-        ) : statusError ? (
-          <p className="text-sm text-[var(--color-error)]">{statusError}</p>
-        ) : status && !status.hasClaimEnded ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            The claim window is still open. You can withdraw remaining confidential tokens after it
-            closes on {formatWindowEnd(status.endTime)}.
-          </p>
-        ) : hasWithdrawnOnChain ? (
-          <p className="text-sm text-[var(--color-success)]">
-            This campaign was already withdrawn on-chain
-            {withdrawnRecipient ? (
-              <>
-                {' '}
-                to{' '}
-                <span className="font-mono text-xs">
-                  {shortenAddress(withdrawnRecipient, 10, 8)}
-                </span>
-                {withdrawnToConnectedWallet
-                  ? ' (your connected wallet).'
-                  : ' — connect that wallet to view the confidential balance.'}
-              </>
-            ) : (
-              '.'
-            )}{' '}
-            {displayWithdrawTxHash ? (
-              <>
+        <section
+          className="withdraw-action-card withdraw-action-card--primary"
+          data-span={canExtend ? undefined : 'full'}
+        >
+          <p className="withdraw-action-card__title">Withdraw unclaimed tokens</p>
+
+          {!apiConfigured ? (
+            <p className="withdraw-action-card__body">
+              Set <span className="font-mono text-xs">VITE_ISSUE_API_URL</span> on this deployment
+              to enable withdrawals.
+            </p>
+          ) : loadingStatus ? (
+            <p className="withdraw-action-card__body">Checking claim window…</p>
+          ) : statusError ? (
+            <p className="withdraw-action-card__body text-[var(--color-error)]">{statusError}</p>
+          ) : status && !status.hasClaimEnded ? (
+            <p className="withdraw-action-card__body">
+              The claim window is still open. You can withdraw remaining confidential tokens after
+              it closes on {formatWindowEnd(status.endTime)}.
+            </p>
+          ) : hasWithdrawnOnChain ? (
+            <p className="withdraw-action-card__body text-[var(--color-success)]">
+              This campaign was already withdrawn on-chain
+              {withdrawnRecipient ? (
+                <>
+                  {' '}
+                  to{' '}
+                  <span className="font-mono text-xs">
+                    {shortenAddress(withdrawnRecipient, 10, 8)}
+                  </span>
+                  {withdrawnToConnectedWallet
+                    ? ' (your connected wallet).'
+                    : ' — connect that wallet to view the confidential balance.'}
+                </>
+              ) : (
+                '.'
+              )}{' '}
+              {displayWithdrawTxHash ? (
                 <a
                   href={sepoliaTxUrl(displayWithdrawTxHash)}
                   target="_blank"
@@ -363,39 +359,39 @@ export function AirdropWithdrawPanel({ campaign, operatorAddress }: Props) {
                 >
                   View transaction
                 </a>
-              </>
-            ) : null}
-          </p>
-        ) : withdrawTxHash ? (
-          <p className="text-sm text-[var(--color-success)]">
-            Withdrawal submitted.{' '}
-            <a
-              href={sepoliaTxUrl(withdrawTxHash)}
-              target="_blank"
-              rel="noreferrer"
-              className="underline underline-offset-2"
-            >
-              View transaction
-            </a>
-          </p>
-        ) : (
-          <>
-            <p className="text-sm leading-relaxed text-[var(--color-text-secondary)]">
-              Pull remaining confidential tokens back to your connected wallet. The contracting
-              server signs the transaction with the claim admin key.
+              ) : null}
             </p>
-            <div className="confidrop-actions mt-4">
-              <Button
-                loading={withdrawing}
-                disabled={!canWithdraw || withdrawing}
-                onClick={() => void onWithdraw()}
+          ) : withdrawTxHash ? (
+            <p className="withdraw-action-card__body text-[var(--color-success)]">
+              Withdrawal submitted.{' '}
+              <a
+                href={sepoliaTxUrl(withdrawTxHash)}
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2"
               >
-                Withdraw unclaimed tokens
-              </Button>
-            </div>
-          </>
-        )}
+                View transaction
+              </a>
+            </p>
+          ) : (
+            <>
+              <p className="withdraw-action-card__body">
+                Pull remaining confidential tokens back to your connected wallet. The contracting
+                server signs the transaction with the claim admin key.
+              </p>
+              <div className="confidrop-actions mt-4">
+                <Button
+                  loading={withdrawing}
+                  disabled={!canWithdraw || withdrawing}
+                  onClick={() => void onWithdraw()}
+                >
+                  Withdraw unclaimed tokens
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
       </div>
-    </>
+    </div>
   );
 }

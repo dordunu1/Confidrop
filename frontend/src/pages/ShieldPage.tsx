@@ -118,10 +118,20 @@ export function ShieldPage() {
     setApproveDone((underlyingAllowance ?? 0n) >= parsedAmount);
   }, [underlyingAllowance, parsedAmount]);
 
+  const insufficientBalance = useMemo(() => {
+    if (!parsedAmount || parsedAmount <= 0n) return false;
+    if (underlyingBal === undefined) return false;
+    return parsedAmount > underlyingBal;
+  }, [parsedAmount, underlyingBal]);
+
   const wrongChain = isConnected && chainId !== SEPOLIA_CHAIN_ID;
 
   const onApprove = async () => {
     if (!parsedAmount || !publicClient || !zamaConfig) return;
+    if (insufficientBalance) {
+      toast.error('Insufficient balance for this amount.');
+      return;
+    }
     try {
       toast.loading('Approve in wallet…', { id: 'approve' });
       const res = await approveUnderlying({ amount: parsedAmount });
@@ -145,6 +155,10 @@ export function ShieldPage() {
 
   const onShield = async () => {
     if (!parsedAmount || !zamaConfig) return;
+    if (insufficientBalance) {
+      toast.error('Insufficient balance for this amount.');
+      return;
+    }
     try {
       toast.loading('Confirm shield…', { id: 'shield' });
       await shield({ amount: parsedAmount, approvalStrategy: 'skip' });
@@ -227,7 +241,6 @@ export function ShieldPage() {
                 }
                 bottom={
                   <SwapFlowPanel
-                    className="pt-7"
                     label="Token shielded"
                     amount={
                       <span className="block text-4xl font-light tabular-nums text-[var(--color-text-tertiary)]">
@@ -249,7 +262,9 @@ export function ShieldPage() {
 
               <Button
                 className="mt-6 w-full"
-                disabled={!selected || !parsedAmount || shielding || approving}
+                disabled={
+                  !selected || !parsedAmount || shielding || approving || insufficientBalance
+                }
                 loading={shielding}
                 onClick={() => (approveDone ? void onShield() : void onApprove())}
               >
@@ -257,9 +272,11 @@ export function ShieldPage() {
                   ? 'Select a token'
                   : !parsedAmount
                     ? 'Enter an amount'
-                    : approveDone
-                      ? 'Shield tokens'
-                      : 'Approve tokens'}
+                    : insufficientBalance
+                      ? 'Insufficient balance'
+                      : approveDone
+                        ? 'Shield tokens'
+                        : 'Approve tokens'}
               </Button>
 
               <div className="mt-10 flex justify-center">

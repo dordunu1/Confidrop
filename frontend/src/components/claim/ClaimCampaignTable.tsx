@@ -4,7 +4,8 @@ import { shortenAddress } from '@/lib/utils';
 import { iconSlugFromSymbol } from '@/lib/tokenIcons';
 import { TokenAvatar } from '@/components/tokens/TokenAvatar';
 
-export const CLAIM_TABLE_CLASS = 'w-full min-w-[720px] border-collapse text-left text-sm';
+export const CLAIM_TABLE_CLASS =
+  'claim-campaign-table w-full border-collapse text-left text-sm';
 export const CLAIM_TH_CLASS = 'px-5 py-3.5 font-semibold';
 export const CLAIM_TD_CLASS = 'px-5 py-3.5 align-middle';
 
@@ -58,7 +59,7 @@ export function ClaimCampaignTable({ rows }: { rows: ClaimCampaignTableRow[] }) 
   if (rows.length === 0) return null;
 
   return (
-    <div className="confidrop-table-wrap mt-4">
+    <div className="confidrop-table-wrap claim-campaign-table-wrap mt-4 w-full">
       <table className={CLAIM_TABLE_CLASS}>
         <thead>
           <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">

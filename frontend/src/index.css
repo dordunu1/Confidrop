@@ -191,6 +191,56 @@ html[data-theme='dark'] .glass-panel {
   box-shadow: 0 0 0 1px var(--glass-ring), var(--shadow-glass), var(--glass-inset);
 }
 
+/* Shield / unshield — stacked panels with gap (ERC7984 bounty pattern) */
+.swap-flow-card {
+  position: relative;
+}
+
+.flow-panel {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  border-radius: var(--r);
+  border: 1px solid transparent;
+  background-color: var(--card);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  background-image:
+    linear-gradient(var(--card), var(--card)),
+    var(--glass-stroke);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: 0 0 0 1px var(--glass-ring), var(--shadow-glass), var(--glass-inset);
+}
+
+.flow-panel:has(details[open]) {
+  z-index: 50;
+}
+
+.swap-flow-card:has(details[open]) {
+  position: relative;
+  z-index: 50;
+}
+
+.flow-divider-badge {
+  z-index: 60;
+  display: flex;
+  height: 3.5rem;
+  width: 3.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background-color: var(--card-solid);
+  background-image:
+    linear-gradient(var(--card-solid), var(--card-solid)),
+    var(--glass-stroke);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: 0 0 0 1px var(--glass-ring), var(--shadow-glass);
+  color: var(--color-text-primary);
+}
+
 .glass-panel--interactive {
   cursor: pointer;
   transition:
@@ -3040,6 +3090,7 @@ html[data-theme='dark'] .confidrop-panel {
 }
 
 .confidrop-section {
+  width: 100%;
   margin-top: 2rem;
   padding: 2rem 2.25rem;
   border-radius: var(--r);
@@ -4141,6 +4192,37 @@ html[data-theme='dark'] .claim-hub-toolbar__search {
   outline-offset: -2px;
 }
 
+.claim-campaign-table-wrap {
+  width: 100%;
+}
+
+.confidrop-table-wrap .claim-campaign-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0;
+}
+
+.claim-campaign-table th:nth-child(1),
+.claim-campaign-table td:nth-child(1) {
+  width: 44%;
+}
+
+.claim-campaign-table th:nth-child(2),
+.claim-campaign-table td:nth-child(2) {
+  width: 30%;
+}
+
+.claim-campaign-table th:nth-child(3),
+.claim-campaign-table td:nth-child(3) {
+  width: 26%;
+}
+
+@media (max-width: 640px) {
+  .confidrop-table-wrap .claim-campaign-table {
+    min-width: 640px;
+  }
+}
+
 .claim-eligible-badge {
   display: inline-flex;
   align-items: center;
@@ -4173,5 +4255,286 @@ html[data-theme='dark'] .claim-hub-toolbar__search {
   .claim-hub-toolbar__search {
     max-width: none;
     margin-left: 0;
+  }
+}
+
+/* Withdraw — split campaign rail + recovery workspace */
+.withdraw-workspace {
+  width: 100%;
+  padding: 1.5rem;
+  border-radius: calc(var(--r) + 4px);
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.86) 100%);
+  box-shadow: 0 0 0 1px var(--glass-ring), var(--glass-shadow-lg), var(--glass-inset);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+html[data-theme='dark'] .withdraw-workspace {
+  background: linear-gradient(180deg, rgba(40, 40, 40, 0.96) 0%, rgba(26, 26, 26, 0.9) 100%);
+}
+
+.withdraw-workspace__layout {
+  display: grid;
+  grid-template-columns: minmax(15rem, 17.5rem) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.withdraw-workspace__rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.withdraw-workspace__rail-hint {
+  margin: 0;
+  color: var(--color-text-tertiary);
+  font-size: 0.8125rem;
+}
+
+.withdraw-workspace__main {
+  min-width: 0;
+}
+
+.withdraw-campaign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.withdraw-campaign-list__item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  border-radius: var(--r);
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--color-bg-white) 88%, transparent);
+  box-shadow: 0 0 0 1px var(--glass-ring), var(--glass-shadow);
+  padding: 0.75rem 0.8rem;
+  text-align: left;
+  transition:
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+html[data-theme='dark'] .withdraw-campaign-list__item {
+  background: color-mix(in srgb, var(--color-bg-white) 72%, transparent);
+}
+
+.withdraw-campaign-list__item:hover {
+  border-color: var(--gold-border);
+}
+
+.withdraw-campaign-list__item--active {
+  border-color: var(--gold-border);
+  background: color-mix(in srgb, var(--brand-yellow-500) 10%, var(--color-bg-white));
+  box-shadow: 0 0 0 1px var(--color-primary), 0 0 18px var(--gold-glass);
+}
+
+.withdraw-campaign-list__copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.withdraw-campaign-list__title {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.withdraw-campaign-list__meta {
+  display: block;
+  margin-top: 0.15rem;
+  overflow: hidden;
+  color: var(--color-text-tertiary);
+  font-family: ui-monospace, monospace;
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.withdraw-campaign-list__tag {
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text-tertiary) 14%, transparent);
+  padding: 0.2rem 0.45rem;
+  color: var(--color-text-secondary);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.withdraw-campaign-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-height: 100%;
+  border-radius: calc(var(--r) + 2px);
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  box-shadow: 0 0 0 1px var(--glass-ring), var(--glass-inset);
+  padding: 1.35rem 1.5rem;
+}
+
+html[data-theme='dark'] .withdraw-campaign-panel {
+  background: color-mix(in srgb, var(--color-bg-white) 6%, transparent);
+}
+
+.withdraw-campaign-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1rem;
+}
+
+.withdraw-campaign-panel__title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.withdraw-campaign-panel__address {
+  margin: 0.35rem 0 0;
+  color: var(--color-text-tertiary);
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+}
+
+.withdraw-campaign-panel__stats {
+  margin-top: 0;
+}
+
+.withdraw-campaign-panel__stat-date {
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+}
+
+.withdraw-campaign-panel__progress {
+  width: 100%;
+}
+
+.withdraw-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.withdraw-action-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r);
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--color-bg-white) 90%, transparent);
+  box-shadow: 0 0 0 1px var(--glass-ring), var(--glass-shadow);
+  padding: 1.1rem 1.15rem;
+}
+
+.withdraw-action-card[data-span='full'] {
+  grid-column: 1 / -1;
+}
+
+.withdraw-action-card--primary {
+  border-color: color-mix(in srgb, var(--gold-border) 70%, var(--glass-border));
+  background: color-mix(in srgb, var(--brand-yellow-500) 5%, var(--color-bg-white));
+}
+
+html[data-theme='dark'] .withdraw-action-card {
+  background: color-mix(in srgb, var(--color-bg-white) 72%, transparent);
+}
+
+html[data-theme='dark'] .withdraw-action-card--primary {
+  background: color-mix(in srgb, var(--brand-yellow-500) 8%, rgba(20, 20, 20, 0.9));
+}
+
+.withdraw-action-card__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.withdraw-action-card__body {
+  margin: 0.55rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.withdraw-action-card__controls {
+  margin-top: 1rem;
+}
+
+.withdraw-extend-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.withdraw-extend-field__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.85rem;
+}
+
+.withdraw-extend-field__label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.withdraw-extend-field__input {
+  width: 5.5rem;
+  min-height: 2.5rem;
+  padding-inline: 0.625rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.withdraw-extend-field__hint {
+  margin: 0;
+  max-width: 26rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--color-text-tertiary);
+}
+
+.withdraw-action-card__success {
+  margin: 0.85rem 0 0;
+  color: var(--color-success);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 960px) {
+  .withdraw-workspace__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .withdraw-campaign-list {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+
+  .withdraw-campaign-list__item {
+    min-width: 15.5rem;
+    flex-shrink: 0;
+  }
+
+  .withdraw-action-grid {
+    grid-template-columns: 1fr;
   }
 }

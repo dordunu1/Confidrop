@@ -85,7 +85,7 @@ export function ClaimHubPage() {
 
       <WalletGate>
         <SepoliaGate>
-          <div className="mt-6">
+          <div className="mt-6 w-full">
             {tab === 'airdrop' ? (
               <AirdropClaimPanel campaignSearch={campaignSearch} searchNonce={searchNonce} />
             ) : (

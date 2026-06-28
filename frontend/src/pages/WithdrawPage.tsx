@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAccount } from 'wagmi';
 import {
   listAdminAirdropCampaigns,
@@ -9,7 +9,7 @@ import { WalletGate } from '@/components/wizard/WalletGate';
 import { SepoliaGate } from '@/components/wizard/SepoliaGate';
 import { ZamaGate } from '@/components/wizard/ZamaGate';
 import { ClaimLookupSkeleton } from '@/components/ui/Skeleton';
-import { AirdropCampaignPicker } from '@/components/withdraw/AirdropCampaignPicker';
+import { AirdropCampaignList } from '@/components/withdraw/AirdropCampaignList';
 import { AirdropWithdrawPanel } from '@/components/withdraw/AirdropWithdrawWorkspace';
 
 const WITHDRAW_PAGE_CLASS = 'mx-auto w-full max-w-6xl';
@@ -51,11 +51,6 @@ export function WithdrawPage() {
   useEffect(() => {
     void loadCampaigns();
   }, [loadCampaigns]);
-
-  const campaignCountLabel = useMemo(() => {
-    if (campaigns.length === 0) return null;
-    return `${campaigns.length.toLocaleString()} campaign${campaigns.length === 1 ? '' : 's'}`;
-  }, [campaigns.length]);
 
   return (
     <div className={WITHDRAW_PAGE_CLASS}>
@@ -100,30 +95,26 @@ export function WithdrawPage() {
                 </p>
               </div>
             ) : (
-              <section className="confidrop-section mt-8">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="admin-history-section__eyebrow">Unclaimed funds</p>
-                    <h2 className="text-lg font-semibold">Withdraw from campaign</h2>
-                    <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-                      Choose one of your published airdrops{campaignCountLabel ? ` · ${campaignCountLabel}` : ''}.
-                      Status and claim progress load for the selected campaign only.
+              <section className="withdraw-workspace mt-8" aria-label="Campaign recovery">
+                <div className="withdraw-workspace__layout">
+                  <aside className="withdraw-workspace__rail">
+                    <p className="admin-history-section__eyebrow">Your campaigns</p>
+                    <p className="withdraw-workspace__rail-hint">
+                      {campaigns.length} published airdrop{campaigns.length === 1 ? '' : 's'}
                     </p>
-                  </div>
-                  <AirdropCampaignPicker
-                    className="w-full sm:w-auto sm:min-w-[260px]"
-                    campaigns={campaigns}
-                    value={selected}
-                    onChange={setSelected}
-                    placeholder="Select campaign"
-                  />
-                </div>
+                    <AirdropCampaignList
+                      campaigns={campaigns}
+                      value={selected}
+                      onChange={setSelected}
+                    />
+                  </aside>
 
-                {selected && address ? (
-                  <div className="mt-7 flex flex-col items-start gap-7">
-                    <AirdropWithdrawPanel campaign={selected} operatorAddress={address} />
+                  <div className="withdraw-workspace__main">
+                    {selected && address ? (
+                      <AirdropWithdrawPanel campaign={selected} operatorAddress={address} />
+                    ) : null}
                   </div>
-                ) : null}
+                </div>
               </section>
             )}
           </ZamaGate>

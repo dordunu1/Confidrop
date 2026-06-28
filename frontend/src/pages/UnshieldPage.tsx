@@ -104,8 +104,23 @@ export function UnshieldPage() {
   const { refresh } = useRefreshBalances();
 
   const dec = CONFIDENTIAL_DECIMALS;
+  const parsedAmount = useMemo(() => {
+    try {
+      if (!amount.trim()) return null;
+      return parseUnits(amount.trim(), dec);
+    } catch {
+      return null;
+    }
+  }, [amount, dec]);
+
   const hasAmount = Boolean(amount.trim());
   const flowBusy = unwrapping || publicDecrypting || finalizing;
+
+  const insufficientBalance = useMemo(() => {
+    if (!parsedAmount || parsedAmount <= 0n) return false;
+    if (!revealed || confBal === undefined) return false;
+    return parsedAmount > (confBal as bigint);
+  }, [parsedAmount, revealed, confBal]);
 
   const resetFlowSteps = () => {
     setStepProgress(INITIAL_PROGRESS);
@@ -196,6 +211,10 @@ export function UnshieldPage() {
 
   const onRunUnwrap = async () => {
     if (!amount.trim() || !selected) return;
+    if (insufficientBalance) {
+      toast.error('Insufficient balance for this amount.');
+      return;
+    }
     try {
       const amt = parseUnits(amount.trim(), dec);
       resetFlowSteps();
@@ -260,6 +279,7 @@ export function UnshieldPage() {
     if (!selected) return 'Select a token';
     if (!hasAmount) return 'Enter an amount';
     if (!revealed) return 'Decrypt balance first';
+    if (insufficientBalance) return 'Insufficient balance';
     if (finalizing) return 'Finalizing unwrap…';
     if (publicDecrypting || (unwrapTxHash && !readyToFinalize && !finalizing)) {
       return 'Decrypting burnt amount…';
@@ -273,6 +293,7 @@ export function UnshieldPage() {
     !selected ||
     !hasAmount ||
     !revealed ||
+    insufficientBalance ||
     unwrapping ||
     publicDecrypting ||
     (Boolean(unwrapTxHash) && !readyToFinalize) ||
@@ -363,7 +384,6 @@ export function UnshieldPage() {
                 }
                 bottom={
                   <SwapFlowPanel
-                    className="pt-7"
                     label="Public token received"
                     amount={
                       <span className="block text-4xl font-light tabular-nums text-[var(--color-text-tertiary)]">

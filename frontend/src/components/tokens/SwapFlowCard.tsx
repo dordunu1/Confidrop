@@ -8,24 +8,18 @@ type Props = {
   className?: string;
 };
 
+/** Stacked panels with gap + centered divider (matches ERC7984 bounty flow). */
 export function SwapFlowCard({ top, bottom, dividerIcon, className }: Props) {
   return (
-    <div
-      className={cn(
-        'glass-card overflow-visible rounded-[var(--r)]',
-        className,
-      )}
-    >
-      {top}
-      <div className="relative border-t border-[var(--glass-ring)]">
-        <div
-          className="confidrop-btn-icon absolute left-1/2 top-0 z-10 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full"
-          aria-hidden
-        >
-          {dividerIcon}
-        </div>
-        {bottom}
+    <div className={cn('swap-flow-card relative isolate flex flex-col gap-3 overflow-visible', className)}>
+      <div className="flow-panel flow-panel--top">{top}</div>
+      <div
+        className="flow-divider-badge absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        aria-hidden
+      >
+        {dividerIcon}
       </div>
+      <div className="flow-panel flow-panel--bottom">{bottom}</div>
     </div>
   );
 }

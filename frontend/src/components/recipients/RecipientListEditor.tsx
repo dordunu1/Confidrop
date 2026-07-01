@@ -5,6 +5,7 @@ import { parseRecipientsCsv, type RecipientRow } from '@/lib/recipients';
 import { parseRecipientsFile, recipientsToCsvText } from '@/lib/recipientImport';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
+import { cn } from '@/lib/utils';
 
 type Props = {
   value: string;
@@ -15,6 +16,9 @@ type Props = {
   placeholder?: string;
   loadedCount?: number;
   loadedSummary?: string;
+  /** Soft cap enforced on load (e.g. policy max for wallet mode). */
+  maxRecipients?: number;
+  className?: string;
 };
 
 export function RecipientListEditor({
@@ -26,9 +30,23 @@ export function RecipientListEditor({
   placeholder = '0xabc…def,1.0\n0x123…456,0.5',
   loadedCount,
   loadedSummary,
+  maxRecipients,
+  className,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
+
+  const confirmRows = (rows: RecipientRow[], source: string) => {
+    if (maxRecipients != null && rows.length > maxRecipients) {
+      toast.error(
+        `Too many recipients (${rows.length}). This mode allows at most ${maxRecipients} per transaction. Split the list or choose another mode.`,
+      );
+      return;
+    }
+    onChange(recipientsToCsvText(rows));
+    onConfirm(rows);
+    toast.success(`${rows.length} recipient${rows.length === 1 ? '' : 's'} ${source}`);
+  };
 
   const loadFromText = () => {
     const rows = parseRecipientsCsv(value, decimals);
@@ -36,9 +54,7 @@ export function RecipientListEditor({
       toast.error('No valid rows — use address,amount (or upload CSV / Excel with those columns).');
       return;
     }
-    onChange(recipientsToCsvText(rows));
-    onConfirm(rows);
-    toast.success(`${rows.length} recipient${rows.length === 1 ? '' : 's'} loaded`);
+    confirmRows(rows, 'loaded');
   };
 
   const onFileSelected = async (file: File | undefined) => {
@@ -50,9 +66,7 @@ export function RecipientListEditor({
         toast.error('No valid rows in that file.');
         return;
       }
-      onChange(recipientsToCsvText(rows));
-      onConfirm(rows);
-      toast.success(`${rows.length} recipient${rows.length === 1 ? '' : 's'} imported from ${file.name}`);
+      confirmRows(rows, `imported from ${file.name}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not read that file.');
     } finally {
@@ -62,13 +76,17 @@ export function RecipientListEditor({
   };
 
   return (
-    <>
+    <div className={cn('recipient-list-editor', className)}>
       <Textarea
         label="Recipient list"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        hint="One row per recipient: wallet address and amount. Or import .csv / .xls / .xlsx below."
+        hint={
+          maxRecipients != null
+            ? `One row per recipient: wallet address and amount. Up to ${maxRecipients} per transaction for your selected mode.`
+            : 'One row per recipient: wallet address and amount. Or import .csv / .xls / .xlsx below.'
+        }
       />
 
       <input
@@ -97,6 +115,6 @@ export function RecipientListEditor({
       {loadedCount != null && loadedCount > 0 && loadedSummary ? (
         <p className="mt-3 text-sm text-[var(--color-text-secondary)]">{loadedSummary}</p>
       ) : null}
-    </>
+    </div>
   );
 }

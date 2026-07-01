@@ -33,6 +33,19 @@ export function formatDisperseEthFee(wei: bigint, recipientCount: number): strin
   return `${total} (${formatEthWei(per)} ETH × ${recipientCount} recipients)`;
 }
 
+/** BPS display for wallet-token-fee mode (fee amount already computed by SDK). */
+export function formatDisperseTokenFee(
+  feeAmount: bigint,
+  decimals: number,
+  tokenLabel: string,
+  totalPayout: bigint,
+): string {
+  if (feeAmount === 0n) return `0 ${tokenLabel}`;
+  const fee = formatBalanceDisplay(feeAmount, decimals);
+  const payout = formatBalanceDisplay(totalPayout, decimals);
+  return `${fee} ${tokenLabel} on ${payout} ${tokenLabel} payout`;
+}
+
 export function parseTokenAmount(input: string, decimals: number): bigint | null {
   const trimmed = input.trim();
   if (!trimmed) return null;

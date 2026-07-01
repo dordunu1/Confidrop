@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StepCard } from '@/components/ui/StepCard';
+import { cn } from '@/lib/utils';
 
 export type WizardStepDef = {
   id: string;
@@ -15,8 +16,17 @@ type Props = {
 };
 
 export function WizardStepGrid({ steps, currentId, completedIds, onStepClick }: Props) {
+  const xlCols =
+    steps.length >= 6
+      ? 'xl:grid-cols-6'
+      : steps.length === 5
+        ? 'xl:grid-cols-5'
+        : steps.length === 4
+          ? 'xl:grid-cols-4'
+          : 'xl:grid-cols-3';
+
   return (
-    <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <div className={cn('mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3', xlCols)}>
       {steps.map((s, i) => (
         <StepCard
           key={s.id}
@@ -53,7 +63,7 @@ export function WizardSection({
           {description}
         </p>
       ) : null}
-      <div className="mt-7 flex w-full flex-col items-stretch gap-7">{children}</div>
+      <div className="mt-7 flex w-full flex-col items-start gap-7">{children}</div>
     </section>
   );
 }

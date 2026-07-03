@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ViewIcon } from '@hugeicons/core-free-icons';
-import toast from 'react-hot-toast';
+import { ExternalLink } from 'lucide-react';
 import { formatActivityDate, sepoliaTxUrl } from '@/lib/activityFormat';
 import {
   countActiveObserverCampaigns,
@@ -20,7 +20,7 @@ import { shortenAddress } from '@/lib/utils';
 import { ActivityTypeCell } from '@/components/history/ActivityTypeCell';
 import { ThemeModeToggle } from '@/components/ThemeModeToggle';
 import { Button } from '@/components/ui/Button';
-import { ClaimLookupSkeleton } from '@/components/ui/Skeleton';
+import { ObserverPageSkeleton } from '@/components/ui/Skeleton';
 import {
   HISTORY_PAGE_SIZE,
   paginateSlice,
@@ -85,37 +85,33 @@ function ObserverCampaignCard({
 
 function ObserverClaimRow({ row }: { row: ObserverClaimFeedRow }) {
   return (
-    <div className="observer-feed-table__row">
-      <span className="observer-feed-table__recipient">
-        <strong>{row.recipientMasked}</strong>
-        <small>Recipient</small>
-      </span>
-      <span>
+    <article className="observer-feed-table__row">
+      <div className="observer-feed-table__cell" data-label="Recipient">
+        <strong className="observer-feed-table__recipient-value">{row.recipientMasked}</strong>
+      </div>
+      <div className="observer-feed-table__cell" data-label="Type">
         <ActivityTypeCell type="airdrop" />
-      </span>
-      <span className="observer-feed-table__amount">
+      </div>
+      <div className="observer-feed-table__cell observer-feed-table__amount" data-label="Amount">
         <strong>••••••</strong>
         {row.tokenSymbol ? <small>{row.tokenSymbol}</small> : null}
-      </span>
-      <span className="observer-feed-table__tx">
-        <a href={sepoliaTxUrl(row.txHash)} target="_blank" rel="noreferrer" className="font-mono text-xs underline underline-offset-2">
-          {shortenAddress(row.txHash, 8, 6)}
-        </a>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            void navigator.clipboard.writeText(row.txHash).then(
-              () => toast.success('Transaction hash copied'),
-              () => toast.error('Could not copy'),
-            );
-          }}
+      </div>
+      <div className="observer-feed-table__cell observer-feed-table__tx" data-label="Transaction">
+        <a
+          href={sepoliaTxUrl(row.txHash)}
+          target="_blank"
+          rel="noreferrer"
+          className="observer-feed-card__tx-link"
         >
-          Copy
-        </Button>
-      </span>
-      <span className="observer-feed-table__date">{formatActivityDate(row.claimedAt)}</span>
-    </div>
+          <span className="font-mono text-xs">{shortenAddress(row.txHash, 8, 6)}</span>
+          <ExternalLink className="observer-feed-card__tx-icon" aria-hidden />
+          <span className="sr-only">View transaction on Blockscout</span>
+        </a>
+      </div>
+      <div className="observer-feed-table__cell observer-feed-table__date" data-label="Claimed">
+        {formatActivityDate(row.claimedAt)}
+      </div>
+    </article>
   );
 }
 
@@ -237,7 +233,7 @@ export function ObserverPage() {
             onClick={() => navigate('/')}
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} size={18} />
-            Back to landing
+            <span className="observer-page-header__back-text">Back to landing</span>
           </button>
           <div className="observer-page-header__brand">
             <span className="landing-brand__mark" aria-hidden="true" />
@@ -269,7 +265,7 @@ export function ObserverPage() {
         </section>
 
         {loading ? (
-          <ClaimLookupSkeleton />
+          <ObserverPageSkeleton />
         ) : error ? (
           <div className="observer-page-empty glass-card">
             <p>{error}</p>

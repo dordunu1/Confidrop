@@ -199,9 +199,21 @@ export function LandingPage() {
               <span className="landing-brand__mark" aria-hidden="true" />
               <span>ConfiDrop</span>
             </button>
-            <Button size="sm" onClick={handleOpenApp}>
-              Launch app
-            </Button>
+            <div className="landing-nav__actions">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="gap-1.5"
+                onClick={() => navigate('/observer')}
+              >
+                <HugeiconsIcon icon={ViewIcon} size={16} />
+                <span className="hidden min-[480px]:inline">I&apos;m an observer</span>
+                <span className="min-[480px]:hidden">Observer</span>
+              </Button>
+              <Button size="sm" onClick={handleOpenApp}>
+                Launch app
+              </Button>
+            </div>
           </div>
         </header>
       </div>
@@ -228,10 +240,6 @@ export function LandingPage() {
                 </Button>
                 <Button variant="secondary" onClick={scrollToHowItWorks}>
                   How ConfiDrop works
-                </Button>
-                <Button variant="secondary" className="gap-2" onClick={() => navigate('/observer')}>
-                  <HugeiconsIcon icon={ViewIcon} size={18} />
-                  I&apos;m an observer
                 </Button>
               </div>
               <div className="landing-trust-row" aria-label="Built with">

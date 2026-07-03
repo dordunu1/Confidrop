@@ -130,6 +130,7 @@ html[data-theme='dark'] {
 html {
   font-family: var(--font-sans);
   font-weight: 400;
+  scroll-padding-top: 5.5rem;
 }
 
 body {
@@ -413,7 +414,7 @@ html[data-theme='dark'] .landing-feature-card {
 
 .landing-page-shell {
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
   isolation: isolate;
 }
 
@@ -492,8 +493,14 @@ html[data-theme='dark'] .landing-page-shell::after {
   padding-block: 0 clamp(1.5rem, 3vw, 2rem);
 }
 
-#how-it-works {
-  scroll-margin-top: clamp(5.5rem, 14vw, 7rem);
+.landing-zone--intro .landing-top {
+  padding-top: clamp(1rem, 3vw, 1.5rem);
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+#how-it-works,
+#landing-hero {
+  scroll-margin-top: 5.5rem;
 }
 
 .landing-zone--intro::before {
@@ -655,7 +662,6 @@ html[data-theme='dark'] .landing-zone--close .landing-final-cta {
 .landing-top {
   position: relative;
   z-index: 30;
-  padding: clamp(1rem, 3vw, 1.5rem) clamp(1rem, 4vw, 2rem) 0;
 }
 
 .landing-nav {
@@ -667,7 +673,7 @@ html[data-theme='dark'] .landing-zone--close .landing-final-cta {
   position: sticky;
   top: clamp(0.75rem, 2vw, 1.25rem);
   z-index: 30;
-  width: min(100%, 52rem);
+  width: min(100%, 42rem);
   margin: 0 auto clamp(1.5rem, 4vw, 2.5rem);
   padding: 0.4rem 0.45rem 0.4rem 1rem;
   border-radius: 999px;
@@ -685,6 +691,19 @@ html[data-theme='dark'] .landing-zone--close .landing-final-cta {
   align-items: center;
   gap: 0.5rem;
   flex-shrink: 0;
+}
+
+.landing-nav__link {
+  margin-top: 0;
+  padding: 0.35rem 0.15rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.landing-nav__link:hover {
+  color: var(--color-text-primary);
+  transform: none;
 }
 
 .landing-hero--centered {

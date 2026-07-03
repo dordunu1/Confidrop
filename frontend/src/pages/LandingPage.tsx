@@ -15,7 +15,10 @@ import { LandingAdminPreview } from '@/components/landing/LandingAdminPreview';
 import { Button } from '@/components/ui/Button';
 import { homePathForRole } from '@/lib/appRole';
 import { useAppRole } from '@/providers/AppRoleProvider';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+
+/** Offset for sticky landing nav when scrolling to anchored sections. */
+const LANDING_NAV_SCROLL_OFFSET = 88;
 
 const PROOF_POINTS = [
   {
@@ -135,6 +138,7 @@ const revealDelayStyle = (index: number) => ({ '--reveal-index': index } as CSSP
 
 export function LandingPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { role, enterAsIssuer, enterAsRecipient, selectRole } = useAppRole();
   const [pickerOpen, setPickerOpen] = useState(false);
   const howItWorksRef = useRef<HTMLElement>(null);
@@ -177,8 +181,24 @@ export function LandingPage() {
     selectRole(next);
   };
 
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  };
+
   const scrollToHowItWorks = () => {
-    howItWorksRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const target = howItWorksRef.current;
+    if (!target) return;
+    const top =
+      window.scrollY + target.getBoundingClientRect().top - LANDING_NAV_SCROLL_OFFSET;
+    window.scrollTo({ top: Math.max(0, top), left: 0, behavior: 'smooth' });
+  };
+
+  const handleBrandClick = () => {
+    if (location.pathname === '/') {
+      scrollToTop();
+      return;
+    }
+    navigate('/');
   };
 
   return (
@@ -187,41 +207,34 @@ export function LandingPage() {
         <RolePickerModal onSelect={handlePickerSelect} onClose={() => setPickerOpen(false)} />
       ) : null}
 
-      <div className="landing-top">
-        <header className="landing-nav landing-nav--float glass-card">
-          <div className="landing-nav__inner">
-            <button
-              type="button"
-              onClick={() => navigate('/')}
-              className="landing-brand"
-              aria-label="ConfiDrop home"
-            >
-              <span className="landing-brand__mark" aria-hidden="true" />
-              <span>ConfiDrop</span>
-            </button>
-            <div className="landing-nav__actions">
-              <Button
-                variant="secondary"
-                size="sm"
-                className="gap-1.5"
-                onClick={() => navigate('/observer')}
-              >
-                <HugeiconsIcon icon={ViewIcon} size={16} />
-                <span className="hidden min-[480px]:inline">I&apos;m an observer</span>
-                <span className="min-[480px]:hidden">Observer</span>
-              </Button>
-              <Button size="sm" onClick={handleOpenApp}>
-                Launch app
-              </Button>
-            </div>
-          </div>
-        </header>
-      </div>
-
       <main className="landing-main">
         <div className="landing-zone landing-zone--intro">
+          <div className="landing-top">
+            <header className="landing-nav landing-nav--float glass-card">
+              <div className="landing-nav__inner">
+                <button
+                  type="button"
+                  onClick={handleBrandClick}
+                  className="landing-brand"
+                  aria-label="ConfiDrop home"
+                >
+                  <span className="landing-brand__mark" aria-hidden="true" />
+                  <span>ConfiDrop</span>
+                </button>
+                <div className="landing-nav__actions">
+                  <button type="button" className="landing-nav__link" onClick={scrollToHowItWorks}>
+                    How it works
+                  </button>
+                </div>
+              </div>
+            </header>
+          </div>
+
           <div className="landing-zone__inner">
-            <section className="landing-hero landing-hero--centered landing-reveal landing-reveal--hero">
+            <section
+              id="landing-hero"
+              className="landing-hero landing-hero--centered landing-reveal landing-reveal--hero"
+            >
               <p className="landing-kicker">ConfiDrop · private allocations</p>
               <h1>
                 <span className="landing-hero__line">Distribute tokens,</span>
@@ -238,8 +251,13 @@ export function LandingPage() {
                   Launch app
                   <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
                 </Button>
-                <Button variant="secondary" onClick={scrollToHowItWorks}>
-                  How ConfiDrop works
+                <Button
+                  variant="secondary"
+                  className="gap-2"
+                  onClick={() => navigate('/observer')}
+                >
+                  <HugeiconsIcon icon={ViewIcon} size={18} />
+                  I&apos;m an observer
                 </Button>
               </div>
               <div className="landing-trust-row" aria-label="Built with">

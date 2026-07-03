@@ -221,10 +221,29 @@ export function LandingPage() {
                   <span className="landing-brand__mark" aria-hidden="true" />
                   <span>ConfiDrop</span>
                 </button>
-                <div className="landing-nav__actions">
-                  <button type="button" className="landing-nav__link" onClick={scrollToHowItWorks}>
+                <div className="landing-nav__center">
+                  <button
+                    type="button"
+                    className="landing-nav__how-chip"
+                    onClick={scrollToHowItWorks}
+                  >
                     How it works
                   </button>
+                </div>
+                <div className="landing-nav__actions">
+                  <Button
+                    className="landing-nav__open-btn gap-2"
+                    onClick={handleOpenApp}
+                    aria-label="Open ConfiDrop"
+                  >
+                    <span className="landing-nav__open-label landing-nav__open-label--full">
+                      Open ConfiDrop
+                    </span>
+                    <span className="landing-nav__open-label landing-nav__open-label--short">
+                      Open
+                    </span>
+                    <HugeiconsIcon icon={ArrowRight01Icon} size={20} />
+                  </Button>
                 </div>
               </div>
             </header>
@@ -246,17 +265,17 @@ export function LandingPage() {
                 Airdrops, vesting, and bulk payouts for teams and treasuries — each wallet decrypts
                 only its allocation while settlement stays verifiable onchain.
               </p>
-              <div className="landing-hero__actions">
+              <div className="landing-hero__actions landing-cta-buttons">
                 <Button className="gap-2" onClick={handleOpenApp}>
                   Launch app
-                  <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={20} />
                 </Button>
                 <Button
                   variant="secondary"
                   className="gap-2"
                   onClick={() => navigate('/observer')}
                 >
-                  <HugeiconsIcon icon={ViewIcon} size={18} />
+                  <HugeiconsIcon icon={ViewIcon} size={20} />
                   I&apos;m an observer
                 </Button>
               </div>
@@ -527,10 +546,10 @@ export function LandingPage() {
                 Choose admin or recipient mode, fund a campaign with encrypted amounts, and share one
                 claim link. Airdrops, vesting, and bulk disperse—all on Sepolia with ERC-7984 tokens.
               </p>
-              <div className="landing-final-cta__actions">
+              <div className="landing-final-cta__actions landing-cta-buttons">
                 <Button onClick={handleOpenApp}>
                   Launch app
-                  <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={20} />
                 </Button>
                 <Button variant="secondary" onClick={() => enterAsRecipient('/claim')}>
                   Claim as recipient

@@ -673,37 +673,178 @@ html[data-theme='dark'] .landing-zone--close .landing-final-cta {
   position: sticky;
   top: clamp(0.75rem, 2vw, 1.25rem);
   z-index: 30;
-  width: min(100%, 42rem);
+  width: min(100%, 52rem);
   margin: 0 auto clamp(1.5rem, 4vw, 2.5rem);
-  padding: 0.4rem 0.45rem 0.4rem 1rem;
+  padding: 0.35rem 0.5rem 0.35rem 1rem;
   border-radius: 999px;
 }
 
 .landing-nav__inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
+}
+
+.landing-nav__inner > .landing-brand {
+  justify-self: start;
+}
+
+.landing-nav__center {
+  justify-self: center;
 }
 
 .landing-nav__actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
   flex-shrink: 0;
+  justify-self: end;
+}
+
+.landing-nav__how-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.45rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-white) 72%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--glass-ring, rgba(255, 255, 255, 0.6)) 55%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 65%, transparent);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.landing-nav__open-label--short {
+  display: none;
+}
+
+html[data-theme='dark'] .landing-nav__how-chip {
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--glass-ring, rgba(255, 255, 255, 0.12)) 70%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+
+.landing-nav__how-chip:hover {
+  color: var(--color-text-primary);
+  border-color: color-mix(in srgb, var(--color-border) 95%, transparent);
+  background: color-mix(in srgb, var(--color-bg-white) 92%, transparent);
+  transform: none;
+}
+
+html[data-theme='dark'] .landing-nav__how-chip:hover {
+  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
 }
 
 .landing-nav__link {
   margin-top: 0;
   padding: 0.35rem 0.15rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--color-text-secondary);
+}
+
+.landing-nav__open-btn.btn-butter {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 0.9375rem;
+  border-radius: 999px;
+}
+
+.landing-cta-buttons .btn-butter,
+.landing-cta-buttons .btn-glass-secondary {
+  min-height: 42px;
+  padding: 9px 18px;
+  font-size: 0.9375rem;
 }
 
 .landing-nav__link:hover {
   color: var(--color-text-primary);
   transform: none;
+}
+
+@media (max-width: 640px) {
+  .landing-nav--float {
+    width: calc(100% - 1rem);
+    padding: 0.55rem 0.55rem 0.6rem;
+    border-radius: 1.1rem;
+  }
+
+  .landing-nav__inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'brand action'
+      'center center';
+    gap: 0.55rem 0.65rem;
+    align-items: center;
+  }
+
+  .landing-nav__inner > .landing-brand {
+    grid-area: brand;
+    justify-self: start;
+    min-width: 0;
+    font-size: 0.9375rem;
+  }
+
+  .landing-nav__inner > .landing-brand > span:not(.landing-brand__mark) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .landing-nav__center {
+    grid-area: center;
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .landing-nav__how-chip {
+    width: 100%;
+    min-height: 34px;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.8125rem;
+  }
+
+  .landing-nav__actions {
+    grid-area: action;
+    justify-self: end;
+  }
+
+  .landing-nav__open-label--full {
+    display: none;
+  }
+
+  .landing-nav__open-label--short {
+    display: inline;
+  }
+
+  .landing-nav__open-btn.btn-butter {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 0.8125rem;
+  }
+
+  .landing-brand__mark {
+    height: 1.75rem;
+    width: 1.75rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .landing-nav__inner > .landing-brand > span:not(.landing-brand__mark) {
+    display: none;
+  }
 }
 
 .landing-hero--centered {

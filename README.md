@@ -1,6 +1,8 @@
 # ConfiDrop
 
 Confidential token distribution on the **Zama Protocol** — built for the **TokenOps SDK bounty**. Uses `@tokenops/sdk` for confidential **airdrop**, **vesting**, and **disperse** on Sepolia with **ERC-7984** tokens.
+<img width="1189" height="903" alt="image" src="https://github.com/user-attachments/assets/44e2fec9-af5d-4587-a807-a67556b2b02b" />
+
 
 Recipients never see cleartext amounts until they **reveal** with their wallet. Admins share one campaign link; the app handles encrypted lookup, claim, and history.
 

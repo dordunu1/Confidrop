@@ -5,6 +5,7 @@ import { useTokenPairsRegistry, zamaQueryKeys } from '@zama-fhe/react-sdk';
 import { getAddress, type Address } from 'viem';
 import { pairsForChain, type RegistryPairRow } from '@/lib/registryConfig';
 import { shieldedLabel } from '@/lib/tokenLabels';
+import { useOnchainTokenMetadata } from '@/hooks/useOnchainTokenMetadata';
 
 function mergePairs(onchain: RegistryPairRow[], staticRows: RegistryPairRow[]): RegistryPairRow[] {
   const byConf = new Map<string, RegistryPairRow>();
@@ -14,12 +15,19 @@ function mergePairs(onchain: RegistryPairRow[], staticRows: RegistryPairRow[]): 
   for (const row of onchain) {
     const key = row.confidential.toLowerCase();
     const prev = byConf.get(key);
-    byConf.set(
-      key,
-      prev
-        ? { ...prev, ...row, underlyingMint: prev.underlyingMint, isMock: prev.isMock, source: 'onchain' }
-        : row,
-    );
+    if (prev) {
+      byConf.set(key, {
+        ...prev,
+        ...row,
+        name: prev.name,
+        symbol: prev.symbol,
+        underlyingMint: prev.underlyingMint,
+        isMock: prev.isMock,
+        source: 'onchain',
+      });
+      continue;
+    }
+    byConf.set(key, row);
   }
   return [...byConf.values()].sort((a, b) => shieldedLabel(a).localeCompare(shieldedLabel(b)));
 }
@@ -28,6 +36,7 @@ function mapOnchainPairs(
   registryPairs: readonly {
     tokenAddress: Address;
     confidentialTokenAddress: Address;
+    isValid?: boolean;
   }[],
   staticRows: RegistryPairRow[],
   chainId: number,
@@ -38,6 +47,8 @@ function mapOnchainPairs(
 
   const rows: RegistryPairRow[] = [];
   for (const p of registryPairs) {
+    if (p.isValid === false) continue;
+
     const confidential = getAddress(p.confidentialTokenAddress);
     const staticMeta = staticByConf.get(confidential.toLowerCase());
 
@@ -53,6 +64,27 @@ function mapOnchainPairs(
     });
   }
   return rows;
+}
+
+function applyOnchainMetadata(
+  rows: RegistryPairRow[],
+  staticRows: RegistryPairRow[],
+  metadataByAddress: Map<string, { name: string; symbol: string; isMock: boolean }>,
+): RegistryPairRow[] {
+  const staticByConf = new Set(staticRows.map((s) => s.confidential.toLowerCase()));
+
+  return rows.map((row) => {
+    if (staticByConf.has(row.confidential.toLowerCase())) return row;
+    const meta = metadataByAddress.get(row.confidential.toLowerCase());
+    if (!meta) return row;
+
+    return {
+      ...row,
+      name: meta.name,
+      symbol: meta.symbol,
+      isMock: meta.isMock,
+    };
+  });
 }
 
 export function useMergedRegistryPairs() {
@@ -78,14 +110,32 @@ export function useMergedRegistryPairs() {
   const onchainApplies =
     onchainReadyChain === chainId && Boolean(registryPairs) && !isFetching;
 
+  const rawOnchainRows = useMemo(() => {
+    if (!onchainApplies || !registryPairs) return [];
+    return mapOnchainPairs(registryPairs, staticRows, chainId);
+  }, [onchainApplies, registryPairs, staticRows, chainId]);
+
+  const metadataAddresses = useMemo(() => {
+    const staticByConf = new Set(staticRows.map((s) => s.confidential.toLowerCase()));
+    return rawOnchainRows
+      .filter((row) => !staticByConf.has(row.confidential.toLowerCase()))
+      .map((row) => row.confidential);
+  }, [rawOnchainRows, staticRows]);
+
+  const { metadataByAddress } = useOnchainTokenMetadata(
+    metadataAddresses,
+    chainId,
+    onchainApplies && metadataAddresses.length > 0,
+  );
+
   const pairs = useMemo(() => {
     if (!onchainApplies || !registryPairs) {
       return staticRows;
     }
-    const onchain = mapOnchainPairs(registryPairs, staticRows, chainId);
-    if (onchain.length === 0) return staticRows;
+    if (rawOnchainRows.length === 0) return staticRows;
+    const onchain = applyOnchainMetadata(rawOnchainRows, staticRows, metadataByAddress);
     return mergePairs(onchain, staticRows);
-  }, [onchainApplies, registryPairs, staticRows, chainId]);
+  }, [onchainApplies, registryPairs, staticRows, rawOnchainRows, metadataByAddress]);
 
   const registryError = error && staticRows.length === 0 ? error : undefined;
 

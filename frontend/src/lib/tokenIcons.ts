@@ -4,6 +4,7 @@ const SLUG_BY_TICKER: Record<string, string> = {
   bron: 'bron',
   tgbp: 'tgbp',
   usdc: 'usdc',
+  steakcusdc: 'steakcusdc',
   usdt: 'usdt',
   weth: 'weth',
   xaut: 'xaut',
@@ -13,6 +14,7 @@ const SLUG_BY_TICKER: Record<string, string> = {
 /** Public paths under `frontend/public/icons/`. */
 const ICON_PATH_BY_SLUG: Record<string, string> = {
   bron: '/icons/bron.png',
+  steakcusdc: '/icons/image.avif',
   tgbp: '/icons/tgbp.avif',
   usdc: '/icons/usdc.png',
   usdt: '/icons/usdt.png',

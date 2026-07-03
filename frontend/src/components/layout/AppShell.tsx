@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Home } from 'lucide-react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowRight01Icon,
@@ -72,6 +73,7 @@ function SidebarNav({
   onDismissSwitchRoleHint,
   showClose,
   onClose,
+  showWalletFooter = false,
 }: {
   role: AppRole | null;
   showSwitchRoleHint: boolean;
@@ -80,15 +82,23 @@ function SidebarNav({
   onDismissSwitchRoleHint: () => void;
   showClose?: boolean;
   onClose?: () => void;
+  showWalletFooter?: boolean;
 }) {
   const location = useLocation();
   const navItems = useMemo(() => navForRole(role), [role]);
 
   return (
-    <>
-      <div className="app-shell-brand-bar">
-        <Link to="/" onClick={onNavigate} className="sidebar-brand min-w-0">
-          <span className="landing-brand__mark sidebar-brand__mark">C</span>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="app-shell-brand-bar shrink-0">
+        <Link
+          to="/"
+          onClick={onNavigate}
+          className="sidebar-brand min-w-0"
+          aria-label="ConfiDrop home"
+        >
+          <span className="sidebar-brand__icon" aria-hidden>
+            <Home className="h-[1.125rem] w-[1.125rem]" strokeWidth={2.25} />
+          </span>
           <span className="min-w-0">
             <span className="sidebar-brand__name">ConfiDrop</span>
             <span className="sidebar-brand__meta">
@@ -108,7 +118,10 @@ function SidebarNav({
         ) : null}
       </div>
 
-      <nav className="flex flex-col gap-1 p-3" aria-label="Main">
+      <nav
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3"
+        aria-label="Main"
+      >
         {navItems.map((item) => {
           const active =
             location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
@@ -133,7 +146,7 @@ function SidebarNav({
         })}
       </nav>
 
-      <div className="relative mt-auto space-y-1 border-t border-[var(--color-border-light)] p-3">
+      <div className="relative shrink-0 space-y-1 border-t border-[var(--color-border-light)] p-3">
         {role ? (
           <SwitchRoleCoachMark
             role={role}
@@ -154,7 +167,16 @@ function SidebarNav({
           <HugeiconsIcon icon={ArrowRight01Icon} size={16} className="ml-auto shrink-0 opacity-70" />
         </a>
       </div>
-    </>
+
+      {showWalletFooter ? (
+        <footer className="app-shell-drawer-footer shrink-0 border-t border-[var(--color-border-light)] p-4">
+          <WalletConnectControl layout="drawer" />
+          <div className="mt-3 flex justify-center">
+            <ThemeModeToggle />
+          </div>
+        </footer>
+      ) : null}
+    </div>
   );
 }
 
@@ -188,7 +210,7 @@ export function AppShell() {
 
         <div className="flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-hidden">
           <header className="app-topbar-glass app-shell-topbar sticky top-0 z-30">
-            <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex min-w-0 items-center gap-2 lg:hidden">
               <button
                 type="button"
                 className="confidrop-btn-icon"
@@ -197,11 +219,11 @@ export function AppShell() {
               >
                 <HugeiconsIcon icon={drawerOpen ? Cancel01Icon : Menu01Icon} size={22} />
               </button>
-              <span className="font-semibold">{roleLabel(role)}</span>
+              <span className="truncate font-semibold">{roleLabel(role)}</span>
             </div>
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto hidden items-center gap-3 lg:flex">
               {role === 'issuer' ? (
-                <span className="badge-accent hidden sm:inline">
+                <span className="badge-accent">
                   Admin mode
                 </span>
               ) : null}
@@ -218,13 +240,14 @@ export function AppShell() {
                 aria-label="Close menu"
                 onClick={() => setDrawerOpen(false)}
               />
-              <aside className="app-sidebar fixed left-0 top-0 z-50 flex h-full w-[min(88vw,280px)] flex-col border-r border-[var(--color-border-light)] shadow-xl lg:hidden">
+              <aside className="app-sidebar app-shell-drawer fixed left-0 top-0 z-50 flex h-full w-[min(88vw,280px)] flex-col border-r border-[var(--color-border-light)] shadow-xl lg:hidden">
                 <SidebarNav
                   role={role}
                   showSwitchRoleHint={showSwitchRoleHint}
                   onSwitchRole={openRolePicker}
                   onDismissSwitchRoleHint={dismissSwitchRoleHint}
                   showClose
+                  showWalletFooter
                   onClose={() => setDrawerOpen(false)}
                   onNavigate={() => setDrawerOpen(false)}
                 />

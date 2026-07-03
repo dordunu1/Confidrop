@@ -45,7 +45,7 @@ export function TokenPairToolbar({ description, balanceHint, onBalanceGateChange
           </p>
         </div>
         <TokenPicker
-          className="w-full sm:w-auto sm:min-w-[220px]"
+          className="w-full sm:w-auto sm:min-w-[180px]"
           pairs={pairs}
           value={selected}
           mode="confidential"

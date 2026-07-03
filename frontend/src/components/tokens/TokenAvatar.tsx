@@ -7,14 +7,19 @@ type Props = {
   label: string;
   shielded?: boolean;
   iconSlug?: string;
-  size?: 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md';
   className?: string;
 };
 
 export function TokenAvatar({ label, shielded, iconSlug, size = 'md', className }: Props) {
   const [imgFailed, setImgFailed] = useState(false);
   const initials = tokenInitials(label);
-  const dim = size === 'sm' ? 'h-7 w-7 text-[10px]' : 'h-9 w-9 text-xs';
+  const dim =
+    size === 'xs'
+      ? 'h-5 w-5 text-[9px]'
+      : size === 'sm'
+        ? 'h-6 w-6 text-[10px]'
+        : 'h-8 w-8 text-xs';
   const iconSrc = iconSlug && !imgFailed ? iconUrlForSlug(iconSlug) : undefined;
 
   if (iconSrc) {

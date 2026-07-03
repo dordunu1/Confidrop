@@ -34,7 +34,7 @@ export function TablePagination({
   const to = Math.min(page * pageSize, totalItems);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border-light)] px-5 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border-light)] px-5 py-3 table-pagination-bar">
       <p className="text-sm text-[var(--color-text-secondary)]">
         Showing {from}–{to} of {totalItems}
       </p>

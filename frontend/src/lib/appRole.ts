@@ -45,8 +45,12 @@ export function isClaimDeepLink(pathname: string, search: string): boolean {
   return params.has('airdrop') || params.get('tab') === 'vesting';
 }
 
+export function isObserverPath(pathname: string): boolean {
+  return pathname === '/observer' || pathname.startsWith('/observer/');
+}
+
 export function isAppShellPath(pathname: string): boolean {
-  return pathname !== '/' && !pathname.startsWith('/__');
+  return pathname !== '/' && !isObserverPath(pathname) && !pathname.startsWith('/__');
 }
 
 export function hasSeenSwitchRoleHint(): boolean {

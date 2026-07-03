@@ -7,6 +7,7 @@ import {
   Shield01Icon,
   Tick02Icon,
   TimeScheduleIcon,
+  ViewIcon,
   ViewOffIcon,
 } from '@hugeicons/core-free-icons';
 import { RolePickerModal } from '@/components/layout/RolePickerModal';
@@ -195,7 +196,7 @@ export function LandingPage() {
               className="landing-brand"
               aria-label="ConfiDrop home"
             >
-              <span className="landing-brand__mark">C</span>
+              <span className="landing-brand__mark" aria-hidden="true" />
               <span>ConfiDrop</span>
             </button>
             <Button size="sm" onClick={handleOpenApp}>
@@ -227,6 +228,10 @@ export function LandingPage() {
                 </Button>
                 <Button variant="secondary" onClick={scrollToHowItWorks}>
                   How ConfiDrop works
+                </Button>
+                <Button variant="secondary" className="gap-2" onClick={() => navigate('/observer')}>
+                  <HugeiconsIcon icon={ViewIcon} size={18} />
+                  I&apos;m an observer
                 </Button>
               </div>
               <div className="landing-trust-row" aria-label="Built with">
@@ -327,7 +332,7 @@ export function LandingPage() {
               <strong>500,000 cUSDT</strong>
             </div>
             <div className="landing-allocation-hub">
-              <span className="landing-brand__mark">C</span>
+              <span className="landing-brand__mark" aria-hidden="true" />
               <strong>ConfiDrop</strong>
             </div>
             <div className="landing-allocation-wallets">

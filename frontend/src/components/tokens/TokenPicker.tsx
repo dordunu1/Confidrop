@@ -35,7 +35,7 @@ export function TokenPicker({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState<MenuPosition>({ top: 0, left: 0, width: 240 });
+  const [menuPos, setMenuPos] = useState<MenuPosition>({ top: 0, left: 0, width: 200 });
 
   const label = value
     ? mode === 'confidential'
@@ -48,7 +48,7 @@ export function TokenPicker({
     if (!trigger) return;
 
     const rect = trigger.getBoundingClientRect();
-    const width = Math.max(rect.width, compact ? 200 : 240);
+    const width = Math.max(rect.width, compact ? 168 : 188);
 
     setMenuPos({
       top: rect.bottom + 6,
@@ -103,10 +103,7 @@ export function TokenPicker({
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={cn(
-          'confidrop-token-trigger w-full',
-          compact ? 'px-2.5 py-2 text-xs' : 'text-sm',
-        )}
+        className="confidrop-token-trigger w-full"
         onClick={() => {
           setOpen((current) => {
             const next = !current;
@@ -115,7 +112,7 @@ export function TokenPicker({
           });
         }}
       >
-        <span className="flex min-w-0 flex-1 items-center gap-2">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
           {value ? (
             <TokenAvatar
               label={label}
@@ -126,7 +123,7 @@ export function TokenPicker({
           ) : null}
           <span className="truncate text-[var(--color-text-primary)]">{label}</span>
         </span>
-        <ChevronDown className={cn('h-4 w-4 shrink-0 opacity-60', open && 'rotate-180')} />
+        <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 opacity-60', open && 'rotate-180')} />
       </button>
 
       {open
@@ -163,8 +160,9 @@ export function TokenPicker({
                       label={rowLabel}
                       shielded={mode === 'confidential'}
                       iconSlug={iconSlugForPair(p)}
+                      size="xs"
                     />
-                    <span className="font-medium text-[var(--color-text-primary)]">{rowLabel}</span>
+                    <span className="truncate font-medium text-[var(--color-text-primary)]">{rowLabel}</span>
                   </button>
                 );
               })}

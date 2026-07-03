@@ -81,7 +81,7 @@ export function LandingAdminPreview() {
       <div className="landing-admin-preview__shell">
         <aside className="landing-admin-preview__sidebar">
           <div className="landing-admin-preview__brand">
-            <span className="landing-brand__mark">C</span>
+            <span className="landing-brand__mark" aria-hidden="true" />
             <strong>ConfiDrop</strong>
           </div>
           <p>Admin mode</p>

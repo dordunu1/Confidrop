@@ -11,6 +11,7 @@ import { ShieldPage } from './pages/ShieldPage';
 import { UnshieldPage } from './pages/UnshieldPage';
 import { DecryptPage } from './pages/DecryptPage';
 import { VestingPage } from './pages/VestingPage';
+import { ObserverPage } from './pages/ObserverPage';
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
       <AppRoleProvider>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/observer" element={<ObserverPage />} />
           <Route element={<AppShell />}>
             <Route path="/airdrop" element={<AirdropPage />} />
             <Route path="/disperse" element={<DispersePage />} />

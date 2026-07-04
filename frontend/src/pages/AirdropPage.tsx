@@ -106,7 +106,7 @@ function IssueProgressPanel({
   const active = progress.currentIndex;
 
   return (
-    <div className="confidrop-issue-progress mt-4">
+    <div className="confidrop-issue-progress confidrop-issue-progress--panel mt-4">
       <div className="confidrop-issue-progress__header">
         <span className="confidrop-issue-progress__title">
           Issuing {Math.min(active + 1, total)} / {total}

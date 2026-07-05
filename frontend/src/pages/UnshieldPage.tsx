@@ -35,6 +35,7 @@ import { SwapFlowPanel } from '@/components/tokens/SwapFlowPanel';
 import { FLOW_PAGE_CLASS } from '@/lib/pageLayout';
 import { SepoliaGate } from '@/components/wizard/SepoliaGate';
 import { WalletGate } from '@/components/wizard/WalletGate';
+import { DecryptingIndicator } from '@/components/ui/DecryptingIndicator';
 
 type UnshieldPhase = 'unwrap' | 'decrypt' | 'finalize';
 
@@ -59,6 +60,7 @@ export function UnshieldPage() {
 
   const [amount, setAmount] = useState('');
   const [revealed, setRevealed] = useState(false);
+  const [decryptingBalance, setDecryptingBalance] = useState(false);
   const [stepProgress, setStepProgress] = useState<StepProgress>(INITIAL_PROGRESS);
   const [activeStep, setActiveStep] = useState<UnshieldPhase | null>(null);
   const [unwrapTxHash, setUnwrapTxHash] = useState<Hex | null>(null);
@@ -134,6 +136,7 @@ export function UnshieldPage() {
   useEffect(() => {
     setAmount('');
     setRevealed(false);
+    setDecryptingBalance(false);
     setBalanceRequested(false);
     resetFlowSteps();
   }, [confAddr, chainId]);
@@ -142,9 +145,19 @@ export function UnshieldPage() {
     if (confBalError && balanceRequested) {
       toast.error(zamaHumanizeError(confBalError));
       setRevealed(false);
+      setDecryptingBalance(false);
       setBalanceRequested(false);
     }
   }, [confBalError, balanceRequested]);
+
+  useEffect(() => {
+    if (!balanceRequested || confLoading) return;
+    if (confBalError) return;
+    if (confBal !== undefined) {
+      setRevealed(true);
+      setDecryptingBalance(false);
+    }
+  }, [balanceRequested, confLoading, confBalError, confBal]);
 
   useEffect(() => {
     if (!unwrapTxHash || !publicClient || !confAddr) return;
@@ -190,21 +203,24 @@ export function UnshieldPage() {
   const wrongChain = isConnected && chainId !== SEPOLIA_CHAIN_ID;
 
   const onReveal = async () => {
-    if (!confAddr || !address || confLoading || allowCheckLoading) return;
+    if (!confAddr || !address || allowCheckLoading) return;
     if (revealed) {
       setRevealed(false);
+      setDecryptingBalance(false);
       setBalanceRequested(false);
       return;
     }
+    if (decryptingBalance || confLoading) return;
+    setDecryptingBalance(true);
     try {
       if (allowed !== true) {
         await allow([confAddr]);
       }
       setBalanceRequested(true);
-      setRevealed(true);
     } catch (e) {
       toast.error(zamaHumanizeError(e));
       setRevealed(false);
+      setDecryptingBalance(false);
       setBalanceRequested(false);
     }
   };
@@ -258,6 +274,7 @@ export function UnshieldPage() {
       setAmount('');
       await refresh();
       setRevealed(false);
+      setDecryptingBalance(false);
       setBalanceRequested(false);
       setActiveStep(null);
       toast.success(`Unshielded → ${unshieldedLabel(selected)}`, { id: 'unsh' });
@@ -274,6 +291,8 @@ export function UnshieldPage() {
 
   const maxConf =
     typeof confBal === 'bigint' && confBal > 0n ? formatAmountForInput(confBal, dec) : null;
+
+  const balanceDecryptBusy = decryptingBalance || isAllowing || (balanceRequested && confLoading);
 
   const primaryButtonLabel = (() => {
     if (!selected) return 'Select a token';
@@ -350,11 +369,17 @@ export function UnshieldPage() {
                       />
                     }
                     footer={
-                      !revealed ? (
+                      decryptingBalance || balanceDecryptBusy ? (
+                        <span className="inline-flex flex-wrap items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+                          <span>Balance:</span>
+                          <DecryptingIndicator label="Decrypting" size="md" />
+                        </span>
+                      ) : !revealed ? (
                         <Button
                           size="sm"
                           variant="secondary"
-                          loading={isAllowing || confLoading}
+                          loading={isAllowing}
+                          loadingText="Decrypting…"
                           onClick={() => void onReveal()}
                         >
                           Decrypt balance to use MAX
@@ -362,11 +387,9 @@ export function UnshieldPage() {
                       ) : (
                         <>
                           Balance:{' '}
-                          {confLoading
-                            ? '…'
-                            : confBal !== undefined
-                              ? `${formatBalanceDisplay(confBal as bigint, dec)} ${shieldedLabel(selected!)}`
-                              : '0.0'}
+                          {confBal !== undefined
+                            ? `${formatBalanceDisplay(confBal as bigint, dec)} ${shieldedLabel(selected!)}`
+                            : '0.0'}
                           {maxConf ? (
                             <button
                               type="button"

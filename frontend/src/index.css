@@ -4392,6 +4392,18 @@ html[data-theme='dark'] .disperse-mode-selector__trigger {
   font-weight: 600;
 }
 
+.decrypting-indicator__dots {
+  display: inline-block;
+  min-width: 1.35em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--brand-yellow-500);
+}
+
+html[data-theme='dark'] .decrypting-indicator__dots {
+  color: var(--brand-yellow-300);
+}
+
 .confidrop-issue-progress {
   display: flex;
   flex-direction: column;

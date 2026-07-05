@@ -15,10 +15,45 @@ import { LandingAdminPreview } from '@/components/landing/LandingAdminPreview';
 import { Button } from '@/components/ui/Button';
 import { homePathForRole } from '@/lib/appRole';
 import { useAppRole } from '@/providers/AppRoleProvider';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 /** Offset for sticky landing nav when scrolling to anchored sections. */
 const LANDING_NAV_SCROLL_OFFSET = 88;
+
+const LANDING_FOOTER_NAV = [
+  {
+    title: 'Admin',
+    links: [
+      { label: 'Airdrop', to: '/airdrop' },
+      { label: 'Disperse', to: '/disperse' },
+      { label: 'Vesting', to: '/vesting' },
+      { label: 'History', to: '/history' },
+      { label: 'Withdraw', to: '/withdraw' },
+    ],
+  },
+  {
+    title: 'Recipient',
+    links: [
+      { label: 'Claim', to: '/claim' },
+      { label: 'History', to: '/history' },
+    ],
+  },
+  {
+    title: 'Tokens',
+    links: [
+      { label: 'Shield', to: '/shield' },
+      { label: 'Unshield', to: '/unshield' },
+      { label: 'Decrypt', to: '/decrypt' },
+    ],
+  },
+  {
+    title: 'Explore',
+    links: [
+      { label: 'Observer mode', to: '/observer' },
+      { label: 'How it works', to: '#how-it-works' },
+    ],
+  },
+] as const;
 
 const PROOF_POINTS = [
   {
@@ -202,7 +237,7 @@ export function LandingPage() {
   };
 
   return (
-    <div className="landing-page-shell min-h-[100dvh] bg-[var(--color-bg-light)]">
+    <div className="landing-page-shell min-h-[100dvh]">
       {pickerOpen ? (
         <RolePickerModal onSelect={handlePickerSelect} onClose={() => setPickerOpen(false)} />
       ) : null}
@@ -560,11 +595,39 @@ export function LandingPage() {
 
           <footer
             className="landing-mega-footer landing-mega-footer--fullbleed landing-reveal"
-            aria-label="ConfiDrop footer wordmark"
+            aria-label="ConfiDrop footer"
           >
-            <p>Confidential distributions, sealed by design.</p>
-            <div className="landing-mega-footer__wordmark" aria-hidden="true">
-              <strong>CONFIDROP</strong>
+            <div className="landing-mega-footer__inner">
+              <nav className="landing-mega-footer__nav" aria-label="ConfiDrop pages">
+                {LANDING_FOOTER_NAV.map((column) => (
+                  <div key={column.title} className="landing-mega-footer__col">
+                    <h3 className="landing-mega-footer__col-title">{column.title}</h3>
+                    <ul className="landing-mega-footer__links">
+                      {column.links.map((link) => (
+                        <li key={link.label}>
+                          {link.to.startsWith('#') ? (
+                            <a href={link.to} className="landing-mega-footer__link">
+                              {link.label}
+                            </a>
+                          ) : (
+                            <Link to={link.to} className="landing-mega-footer__link">
+                              {link.label}
+                            </Link>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </nav>
+
+              <p className="landing-mega-footer__tagline">
+                Confidential distributions, sealed by design.
+              </p>
+
+              <div className="landing-mega-footer__wordmark" aria-hidden="true">
+                <strong>CONFIDROP</strong>
+              </div>
             </div>
           </footer>
         </div>

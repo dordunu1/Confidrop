@@ -59,6 +59,9 @@ Stores **encrypted claim authorizations only** (no cleartext amounts). Recipient
 | `list_admin_vesting_schedules` | Anyone (anon) | Vesting schedules created by admin wallet |
 | `record_disperse_activity` | Anyone (anon) | Log a successful confidential disperse (admin history) |
 | `list_admin_disperses` | Anyone (anon) | Disperse history for admin wallet |
+| `list_observer_airdrop_campaigns` | Anyone (anon) | Public airdrop campaign list (observer mode) |
+| `list_observer_claim_feed` | Anyone (anon) | Public airdrop claim feed with masked recipients |
+| `list_observer_disperse_feed` | Anyone (anon) | Public disperse history (no admin wallet exposed) |
 
 `campaigns.admin_address` and `vesting_schedules.admin_address` are set when the admin publishes from the Airdrop wizard, Vesting wizard, or contracting server. Disperses are recorded after a successful on-chain disperse tx.
 

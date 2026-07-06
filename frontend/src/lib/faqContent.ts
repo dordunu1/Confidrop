@@ -44,7 +44,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'Getting started',
     question: 'What is Observer mode?',
     answer:
-      'Observer mode (`/observer`) is a public dashboard with no wallet required. It lists indexed airdrop campaigns and a live claim feed with masked wallets, encrypted amount labels, and Sepolia transaction links. It shows airdrop claim activity only — not vesting or disperse payouts.',
+      'Observer mode (`/observer`) is a public dashboard with no wallet required. It lists indexed airdrop campaigns and a live activity feed: airdrop claims with masked wallets and encrypted amounts, plus confidential disperse payouts with wallet counts and total sent. Vesting schedules are not shown. Transaction hashes link to Sepolia explorers.',
   },
   {
     id: 'private-vs-public',

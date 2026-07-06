@@ -4,6 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ViewIcon } from '@hugeicons/core-free-icons';
 import { ExternalLink } from 'lucide-react';
 import { formatActivityDate, sepoliaTxUrl } from '@/lib/activityFormat';
+import { formatBalanceDisplay } from '@/lib/formatBalance';
 import {
   countActiveObserverCampaigns,
   resolveObserverCampaignStatus,
@@ -11,11 +12,12 @@ import {
 import {
   isSupabaseConfigured,
   listObserverAirdropCampaigns,
-  listObserverClaimFeed,
+  listObserverActivityFeed,
   type ObserverAirdropCampaign,
   type ObserverClaimFeedRow,
 } from '@/lib/supabase/observerRepository';
 import { iconUrlForSymbol } from '@/lib/tokenIcons';
+import { CONFIDENTIAL_DECIMALS } from '@/lib/tokenDecimals';
 import { shortenAddress } from '@/lib/utils';
 import { ActivityTypeCell } from '@/components/history/ActivityTypeCell';
 import { ThemeModeToggle } from '@/components/ThemeModeToggle';
@@ -90,11 +92,20 @@ function ObserverClaimRow({ row }: { row: ObserverClaimFeedRow }) {
         <strong className="observer-feed-table__recipient-value">{row.recipientMasked}</strong>
       </div>
       <div className="observer-feed-table__cell" data-label="Type">
-        <ActivityTypeCell type="airdrop" />
+        <ActivityTypeCell type={row.claimType === 'disperse' ? 'disperse' : 'airdrop'} />
       </div>
       <div className="observer-feed-table__cell observer-feed-table__amount" data-label="Amount">
-        <strong>••••••</strong>
-        {row.tokenSymbol ? <small>{row.tokenSymbol}</small> : null}
+        {row.claimType === 'disperse' && row.totalAmount != null ? (
+          <>
+            <strong>{formatBalanceDisplay(row.totalAmount, CONFIDENTIAL_DECIMALS)}</strong>
+            {row.tokenSymbol ? <small>{row.tokenSymbol}</small> : null}
+          </>
+        ) : (
+          <>
+            <strong>••••••</strong>
+            {row.tokenSymbol ? <small>{row.tokenSymbol}</small> : null}
+          </>
+        )}
       </div>
       <div className="observer-feed-table__cell observer-feed-table__tx" data-label="Transaction">
         <a
@@ -108,7 +119,7 @@ function ObserverClaimRow({ row }: { row: ObserverClaimFeedRow }) {
           <span className="sr-only">View transaction on Blockscout</span>
         </a>
       </div>
-      <div className="observer-feed-table__cell observer-feed-table__date" data-label="Claimed">
+      <div className="observer-feed-table__cell observer-feed-table__date" data-label="Time">
         {formatActivityDate(row.claimedAt)}
       </div>
     </article>
@@ -141,7 +152,7 @@ export function ObserverPage() {
     try {
       const [campaignRows, claimRows] = await Promise.all([
         listObserverAirdropCampaigns(),
-        listObserverClaimFeed({
+        listObserverActivityFeed({
           airdropAddress: selectedAirdrop as `0x${string}` | undefined,
           limit: 200,
         }),
@@ -371,20 +382,25 @@ export function ObserverPage() {
 
             <section className="observer-feed-section">
               <div className="observer-section__header">
-                <h2>{selectedCampaign ? 'Campaign claim feed' : 'Live claim feed'}</h2>
+                <h2>{selectedCampaign ? 'Campaign claim feed' : 'Live activity feed'}</h2>
                 <p>
                   {selectedCampaign
-                    ? `On-chain claims for ${shortenAddress(selectedCampaign.airdropAddress, 8, 6)}. Amounts remain encrypted.`
-                    : 'Recent confidential claims across indexed ConfiDrop airdrops.'}
+                    ? `On-chain claims for ${shortenAddress(
+                        selectedCampaign.airdropAddress,
+                        8,
+                        6,
+                      )}. Amounts remain encrypted.`
+                    : 'Recent confidential airdrop claims and disperse payouts across indexed ConfiDrop programs.'}
                 </p>
               </div>
 
               {claims.length === 0 ? (
                 <div className="observer-page-empty glass-card">
-                  <p>No claims recorded yet{selectedCampaign ? ' for this campaign' : ''}.</p>
+                  <p>No activity recorded yet{selectedCampaign ? ' for this campaign' : ''}.</p>
                   <p className="text-sm text-[var(--color-text-secondary)]">
-                    When recipients claim through ConfiDrop, their transaction hash and masked wallet
-                    will appear here.
+                    {selectedCampaign
+                      ? 'When recipients claim through ConfiDrop, their transaction hash and masked wallet will appear here.'
+                      : 'Airdrop claims show masked wallets with encrypted amounts. Disperse payouts show wallet counts and the total sent per transaction.'}
                   </p>
                 </div>
               ) : (
@@ -394,7 +410,7 @@ export function ObserverPage() {
                     <span>Type</span>
                     <span>Amount</span>
                     <span>Transaction</span>
-                    <span>Claimed</span>
+                    <span>{selectedCampaign ? 'Claimed' : 'Time'}</span>
                   </div>
                   {paginatedClaims.map((row) => (
                     <ObserverClaimRow key={row.id} row={row} />

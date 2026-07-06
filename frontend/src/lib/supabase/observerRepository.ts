@@ -17,13 +17,15 @@ export type ObserverAirdropCampaign = {
 export type ObserverClaimFeedRow = {
   id: string;
   chainId: number;
-  claimType: 'airdrop';
+  claimType: 'airdrop' | 'disperse';
   tokenSymbol?: string;
   airdropAddress?: Address;
   recipientMasked: string;
+  recipientCount?: number;
   txHash: Hex;
   claimedAt: string;
   amountLabel: string;
+  totalAmount?: bigint;
 };
 
 type RpcObserverCampaign = {
@@ -45,9 +47,11 @@ type RpcObserverClaim = {
   tokenSymbol?: string;
   airdropAddress?: string;
   recipientMasked?: string;
+  recipientCount?: number;
   txHash?: string;
   claimedAt?: string;
   amountLabel?: string;
+  totalAmount?: string;
 };
 
 function campaignFromRpc(data: RpcObserverCampaign): ObserverAirdropCampaign | null {
@@ -72,12 +76,13 @@ function campaignFromRpc(data: RpcObserverCampaign): ObserverAirdropCampaign | n
 
 function claimFromRpc(data: RpcObserverClaim): ObserverClaimFeedRow | null {
   const txHash = data.txHash;
-  if (!txHash?.startsWith('0x') || data.claimType !== 'airdrop') return null;
+  if (!txHash?.startsWith('0x')) return null;
+  if (data.claimType !== 'airdrop' && data.claimType !== 'disperse') return null;
   try {
-    return {
+    const item: ObserverClaimFeedRow = {
       id: data.id ?? txHash,
       chainId: data.chainId ?? SEPOLIA_CHAIN_ID,
-      claimType: 'airdrop',
+      claimType: data.claimType as 'airdrop' | 'disperse',
       tokenSymbol: data.tokenSymbol,
       airdropAddress: data.airdropAddress ? getAddress(data.airdropAddress) : undefined,
       recipientMasked: data.recipientMasked ?? '••••••••',
@@ -85,6 +90,15 @@ function claimFromRpc(data: RpcObserverClaim): ObserverClaimFeedRow | null {
       claimedAt: data.claimedAt ?? new Date().toISOString(),
       amountLabel: data.amountLabel ?? 'Encrypted',
     };
+    if (data.recipientCount != null) item.recipientCount = data.recipientCount;
+    if (data.totalAmount) {
+      try {
+        item.totalAmount = BigInt(data.totalAmount);
+      } catch {
+        // ignore invalid stored amount
+      }
+    }
+    return item;
   } catch {
     return null;
   }
@@ -119,6 +133,44 @@ export async function listObserverClaimFeed(params?: {
   return (data as RpcObserverClaim[])
     .map(claimFromRpc)
     .filter((row): row is ObserverClaimFeedRow => row != null);
+}
+
+export async function listObserverDisperseFeed(params?: {
+  limit?: number;
+}): Promise<ObserverClaimFeedRow[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase.rpc('list_observer_disperse_feed', {
+    p_limit: params?.limit ?? 50,
+  });
+
+  if (error || !data || !Array.isArray(data)) return [];
+
+  return (data as RpcObserverClaim[])
+    .map(claimFromRpc)
+    .filter((row): row is ObserverClaimFeedRow => row != null);
+}
+
+/** Airdrop claims plus public disperse history, newest first. */
+export async function listObserverActivityFeed(params?: {
+  airdropAddress?: Address;
+  limit?: number;
+}): Promise<ObserverClaimFeedRow[]> {
+  const limit = params?.limit ?? 50;
+  const fetchLimit = Math.min(Math.max(limit, 1), 200);
+
+  const [claimRows, disperseRows] = await Promise.all([
+    listObserverClaimFeed({
+      airdropAddress: params?.airdropAddress,
+      limit: fetchLimit,
+    }),
+    params?.airdropAddress ? Promise.resolve([]) : listObserverDisperseFeed({ limit: fetchLimit }),
+  ]);
+
+  return [...claimRows, ...disperseRows]
+    .sort((a, b) => new Date(b.claimedAt).getTime() - new Date(a.claimedAt).getTime())
+    .slice(0, fetchLimit);
 }
 
 export { isSupabaseConfigured } from './config';

@@ -81,7 +81,7 @@ begin
           'recipientMasked', public.mask_eth_address(a.recipient_address),
           'txHash', a.tx_hash,
           'claimedAt', a.claimed_at,
-          'amountLabel', 'Encrypted'
+        'amountLabel', 'Encrypted'
         ) as row_data
         from public.claim_activity a
         where a.claim_type = 'airdrop'

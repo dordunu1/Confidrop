@@ -7,7 +7,6 @@ import {
   Cancel01Icon,
   GiftIcon,
   ViewIcon,
-  ViewOffIcon,
 } from '@hugeicons/core-free-icons';
 import { useGetClaimAmount } from '@tokenops/sdk/fhe-airdrop/react';
 import { useAccount } from 'wagmi';
@@ -89,14 +88,12 @@ export function EligibleAirdropModal({ claim, onClose, onSkip }: Props) {
   };
 
   const toggleAmountVisibility = async () => {
-    if (amountVisible) {
-      setAmountVisible(false);
+    if (revealedAmount != null) {
+      setAmountVisible((visible) => !visible);
       return;
     }
     setAmountVisible(true);
-    if (revealedAmount == null) {
-      await revealAmount();
-    }
+    await revealAmount();
   };
 
   const proceedToClaim = () => {
@@ -216,20 +213,24 @@ export function EligibleAirdropModal({ claim, onClose, onSkip }: Props) {
                   <p className="mt-2 text-xs text-[var(--color-error)]">{revealError}</p>
                 ) : null}
               </div>
-              <button
-                type="button"
-                onClick={() => void toggleAmountVisibility()}
-                disabled={isRevealing}
-                className="confidrop-btn-icon shrink-0 p-2.5 disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label={amountVisible ? 'Hide allocation amount' : 'Reveal allocation amount'}
-                title={amountVisible ? 'Hide amount' : 'Reveal amount'}
-              >
-                {isRevealing ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)]" aria-hidden />
-                ) : (
-                  <HugeiconsIcon icon={amountVisible ? ViewOffIcon : ViewIcon} size={20} />
-                )}
-              </button>
+              {!(amountVisible && revealedAmount != null) ? (
+                <button
+                  type="button"
+                  onClick={() => void toggleAmountVisibility()}
+                  disabled={isRevealing}
+                  className="confidrop-btn-icon shrink-0 p-2.5 disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label={
+                    revealedAmount != null ? 'Show allocation amount' : 'Reveal allocation amount'
+                  }
+                  title={revealedAmount != null ? 'Show amount' : 'Reveal amount'}
+                >
+                  {isRevealing ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)]" aria-hidden />
+                  ) : (
+                    <HugeiconsIcon icon={ViewIcon} size={20} />
+                  )}
+                </button>
+              ) : null}
             </div>
           </div>
 

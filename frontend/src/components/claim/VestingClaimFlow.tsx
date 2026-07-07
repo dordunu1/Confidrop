@@ -112,6 +112,7 @@ export function VestingClaimFlow({
     : undefined;
 
   const onRevealClaimable = () => {
+    if (revealedClaimable != null) return;
     void (async () => {
       setRevealingTarget('claimable');
       try {
@@ -137,6 +138,7 @@ export function VestingClaimFlow({
   };
 
   const onRevealTotal = () => {
+    if (revealedTotal != null) return;
     void (async () => {
       setRevealingTarget('total');
       try {
@@ -282,7 +284,11 @@ export function VestingClaimFlow({
           action={
             walletMatches ? (
               <ClaimActionPanel
-                lead="Decrypt your claimable amount, then withdraw unlocked tokens to this wallet."
+                lead={
+                  revealedClaimable != null
+                    ? 'Your claimable amount is decrypted. Withdraw unlocked tokens to this wallet.'
+                    : 'Decrypt your claimable amount, then withdraw unlocked tokens to this wallet.'
+                }
                 revealedAmount={
                   revealedClaimable != null
                     ? formatBalanceDisplay(revealedClaimable, CONFIDENTIAL_DECIMALS)
@@ -333,22 +339,26 @@ export function VestingClaimFlow({
                 }
               >
                 <ZamaGate>
-                  <Button
-                    variant="secondary"
-                    loading={revealingTarget === 'claimable'}
-                    disabled={revealingTarget != null}
-                    onClick={onRevealClaimable}
-                  >
-                    Reveal claimable amount
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    loading={revealingTarget === 'total'}
-                    disabled={revealingTarget != null}
-                    onClick={onRevealTotal}
-                  >
-                    Reveal total allocation
-                  </Button>
+                  {revealedClaimable == null ? (
+                    <Button
+                      variant="secondary"
+                      loading={revealingTarget === 'claimable'}
+                      disabled={revealingTarget != null}
+                      onClick={onRevealClaimable}
+                    >
+                      Reveal claimable amount
+                    </Button>
+                  ) : null}
+                  {revealedTotal == null ? (
+                    <Button
+                      variant="secondary"
+                      loading={revealingTarget === 'total'}
+                      disabled={revealingTarget != null}
+                      onClick={onRevealTotal}
+                    >
+                      Reveal total allocation
+                    </Button>
+                  ) : null}
                   <Button
                     loading={isClaiming || claim.isPending}
                     disabled={!canClaim || isClaiming || claim.isPending}

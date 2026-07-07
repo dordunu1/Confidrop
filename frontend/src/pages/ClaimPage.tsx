@@ -176,6 +176,8 @@ function ClaimFlow({
   const checkingClaimStatus =
     walletMatches && alreadyClaimed.isLoading && alreadyClaimed.data === undefined;
 
+  const hasRevealedAllocation = revealedAmount != null;
+
   const canClaim =
     walletMatches &&
     windowActive.data === true &&
@@ -184,6 +186,7 @@ function ClaimFlow({
     !isClaimInFlight;
 
   const onReveal = async () => {
+    if (hasRevealedAllocation) return;
     setIsRevealing(true);
     try {
       toast.loading('Granting decrypt access…', { id: 'reveal' });
@@ -339,7 +342,11 @@ function ClaimFlow({
             action={
               walletMatches ? (
                 <ClaimActionPanel
-                  lead="Decrypt your confidential allocation, then claim tokens to this wallet before the window closes."
+                  lead={
+                    hasRevealedAllocation
+                      ? 'Your allocation is decrypted. Claim tokens to this wallet before the window closes.'
+                      : 'Decrypt your confidential allocation, then claim tokens to this wallet before the window closes.'
+                  }
                   revealedAmount={
                     revealedAmount != null
                       ? formatBalanceDisplay(revealedAmount, CONFIDENTIAL_DECIMALS)
@@ -354,14 +361,16 @@ function ClaimFlow({
                   footer={claimWindowFooter}
                 >
                   <ZamaGate>
-                    <Button
-                      variant="secondary"
-                      loading={isRevealing}
-                      disabled={isRevealing}
-                      onClick={() => void onReveal()}
-                    >
-                      Reveal my allocation
-                    </Button>
+                    {!hasRevealedAllocation ? (
+                      <Button
+                        variant="secondary"
+                        loading={isRevealing}
+                        disabled={isRevealing}
+                        onClick={() => void onReveal()}
+                      >
+                        Reveal my allocation
+                      </Button>
+                    ) : null}
                     <Button
                       loading={isClaimInFlight}
                       disabled={!canClaim || isClaimInFlight || claimDone}

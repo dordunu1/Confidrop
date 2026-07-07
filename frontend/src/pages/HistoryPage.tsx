@@ -28,6 +28,7 @@ import { shortenAddress } from '@/lib/utils';
 import { AdminCreatedActivitySection } from '@/components/history/AdminCreatedActivitySection';
 import { ActivityTokenCell } from '@/components/history/ActivityTokenCell';
 import { ActivityTypeCell } from '@/components/history/ActivityTypeCell';
+import { useAppRole } from '@/providers/AppRoleProvider';
 import { useDecryptHandle } from '@/hooks/useDecryptHandle';
 import { WalletGate } from '@/components/wizard/WalletGate';
 import { SepoliaGate } from '@/components/wizard/SepoliaGate';
@@ -94,6 +95,8 @@ function ActivityAmountCell({ row }: { row: ClaimActivityRow }) {
 
 export function HistoryPage() {
   const { address } = useAccount();
+  const { role } = useAppRole();
+  const isAdminMode = role === 'issuer';
   const [claimRows, setClaimRows] = useState<ClaimActivityRow[]>([]);
   const [adminCampaigns, setAdminCampaigns] = useState<AdminAirdropCampaign[]>([]);
   const [adminVestings, setAdminVestings] = useState<AdminVestingSchedule[]>([]);
@@ -112,20 +115,27 @@ export function HistoryPage() {
     }
     setLoading(true);
     try {
-      const [claims, campaigns, vestings, disperses] = await Promise.all([
-        listClaimActivityForRecipient(address),
-        listAdminAirdropCampaigns(address),
-        listAdminVestingSchedules(address),
-        listAdminDisperses(address),
-      ]);
+      const claims = await listClaimActivityForRecipient(address);
       setClaimRows(claims);
-      setAdminCampaigns(campaigns);
-      setAdminVestings(vestings);
-      setAdminDisperses(disperses);
+
+      if (isAdminMode) {
+        const [campaigns, vestings, disperses] = await Promise.all([
+          listAdminAirdropCampaigns(address),
+          listAdminVestingSchedules(address),
+          listAdminDisperses(address),
+        ]);
+        setAdminCampaigns(campaigns);
+        setAdminVestings(vestings);
+        setAdminDisperses(disperses);
+      } else {
+        setAdminCampaigns([]);
+        setAdminVestings([]);
+        setAdminDisperses([]);
+      }
     } finally {
       setLoading(false);
     }
-  }, [address]);
+  }, [address, isAdminMode]);
 
   useEffect(() => {
     void load();
@@ -153,7 +163,14 @@ export function HistoryPage() {
   );
 
   const hasAdminActivity =
-    adminCampaigns.length > 0 || adminVestings.length > 0 || adminDisperses.length > 0;
+    isAdminMode &&
+    (adminCampaigns.length > 0 || adminVestings.length > 0 || adminDisperses.length > 0);
+
+  const heroDescription = isAdminMode
+    ? hasAdminActivity
+      ? 'Distributions you created, plus claims you received as a recipient. Amounts stay encrypted until you reveal them with your wallet.'
+      : 'Distributions you create and claims you receive will appear here. Amounts stay encrypted until you reveal them with your wallet.'
+    : 'Successful airdrop and vesting claims for this wallet. Amounts stay encrypted until you reveal them with your wallet.';
 
   const claimsReceivedSection = (
     <section>
@@ -250,9 +267,7 @@ export function HistoryPage() {
           </p>
           <h1 className="mt-2 text-3xl font-semibold">History</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
-            {hasAdminActivity
-              ? 'Distributions you created, plus claims you received as a recipient. Amounts stay encrypted until you reveal them with your wallet.'
-              : 'Successful airdrop and vesting claims for this wallet. Amounts stay encrypted until you reveal them with your wallet.'}
+            {heroDescription}
           </p>
         </div>
         <img

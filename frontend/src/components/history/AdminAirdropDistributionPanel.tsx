@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Address } from 'viem';
-import toast from 'react-hot-toast';
-import { useQueryClient } from '@tanstack/react-query';
-import { useAirdropIsPaused, useSetPaused } from '@tokenops/sdk/fhe-airdrop/react';
+import { useAirdropIsPaused } from '@tokenops/sdk/fhe-airdrop/react';
 import { AdminOverviewAddressField } from '@/components/history/AdminOverviewAddressField';
 import { AdminClaimLinkActions } from '@/components/history/AdminClaimLinkActions';
 import { Button } from '@/components/ui/Button';
@@ -16,11 +14,8 @@ import { useAirdropTokenMeta } from '@/hooks/useAirdropTokenMeta';
 import {
   fetchAirdropRecoveryStatus,
   isIssueApiConfigured,
-  setAirdropClaimsPaused,
   type AirdropRecoveryStatus,
 } from '@/lib/api/airdropWithdrawClient';
-import { isSplitClaimAdmin } from '@/lib/airdropClaimAdmin';
-import { humanizeError } from '@/lib/humanizeError';
 import { listClaimsForCampaign } from '@/lib/claimStorage';
 import {
   fetchAdminAirdropClaimProgress,
@@ -29,16 +24,6 @@ import {
 import { shortenAddress } from '@/lib/utils';
 
 const RECIPIENTS_PAGE_SIZE = 25;
-
-function friendlyPauseError(message: string): string {
-  if (/404|not found/i.test(message)) {
-    return 'Pause API is not on the contracting server yet. Redeploy the server, then confirm VITE_ISSUE_API_URL points to it.';
-  }
-  if (/execution reverted|access control|missing role/i.test(message)) {
-    return 'Your connected wallet is not the on-chain claim admin. With split admin (Ledger + backend), pause is signed by the contracting server — confirm VITE_ISSUE_API_URL is set.';
-  }
-  return message;
-}
 
 function formatWindowEnd(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toLocaleString(undefined, {
@@ -74,7 +59,6 @@ export function AdminAirdropDistributionPanel({
   adminAddress,
   layout = 'compact',
 }: Props) {
-  const queryClient = useQueryClient();
   const [status, setStatus] = useState<AirdropRecoveryStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [claimProgress, setClaimProgress] = useState<{
@@ -82,13 +66,8 @@ export function AdminAirdropDistributionPanel({
     claimedCount: number;
   } | null>(null);
   const [recipientsPage, setRecipientsPage] = useState(1);
-  const [pausePending, setPausePending] = useState(false);
-
-  const useServerPause = isIssueApiConfigured();
-  const splitAdmin = isSplitClaimAdmin(adminAddress);
 
   const { data: isPaused = false } = useAirdropIsPaused({ address: campaign.airdropAddress });
-  const setPausedMutation = useSetPaused({ address: campaign.airdropAddress });
 
   const { tokenAddress, symbol, label, isLoading: tokenLoading } = useAirdropTokenMeta(
     campaign.airdropAddress,
@@ -139,36 +118,6 @@ export function AdminAirdropDistributionPanel({
   const visibleClaims = isPageLayout
     ? paginateSlice(savedClaims, recipientsPage, RECIPIENTS_PAGE_SIZE)
     : savedClaims.slice(0, 8);
-
-  const onTogglePause = async () => {
-    const nextPaused = !isPaused;
-    try {
-      toast.loading(nextPaused ? 'Pausing claims…' : 'Unpausing claims…', { id: 'airdrop-pause' });
-      if (useServerPause) {
-        setPausePending(true);
-        await setAirdropClaimsPaused({
-          airdropAddress: campaign.airdropAddress,
-          paused: nextPaused,
-        });
-      } else if (splitAdmin) {
-        throw new Error(
-          'Claim admin runs on the contracting server. Set VITE_ISSUE_API_URL so pause can be signed with the backend key.',
-        );
-      } else {
-        await setPausedMutation.mutateAsync({ paused: nextPaused });
-      }
-      void queryClient.invalidateQueries({ queryKey: ['tokenops-sdk', 'fhe-airdrop'] });
-      void loadStatus();
-      toast.success(
-        nextPaused ? 'Claims paused — recipients cannot claim' : 'Claims unpaused',
-        { id: 'airdrop-pause' },
-      );
-    } catch (e) {
-      toast.error(friendlyPauseError(humanizeError(e)), { id: 'airdrop-pause' });
-    } finally {
-      setPausePending(false);
-    }
-  };
 
   return (
     <div
@@ -307,16 +256,8 @@ export function AdminAirdropDistributionPanel({
       ) : null}
 
       <div className="admin-distribution-panel__actions">
-        <Button
-          size="sm"
-          variant={isPaused ? 'secondary' : 'primary'}
-          loading={pausePending || setPausedMutation.isPending}
-          onClick={() => void onTogglePause()}
-        >
-          {isPaused ? 'Unpause claims' : 'Pause claims'}
-        </Button>
         <Link to={`/withdraw?airdrop=${campaign.airdropAddress}`}>
-          <Button size="sm" variant="secondary">
+          <Button size="sm" variant="primary">
             Extend window / withdraw
           </Button>
         </Link>

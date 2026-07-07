@@ -207,11 +207,4 @@ export async function publishCampaignClaims(params: {
   return typeof data === 'number' ? data : Number(data);
 }
 
-/**
- * Post encrypted claim authorizations to the Supabase registry ("Post Claims" in UI).
- * The TokenOps SDK exposes `encryptUint64` + `signClaimAuthorization` for issuing;
- * registry posting is app-level via the `publish_campaign_claims` RPC.
- */
-export const postCampaignClaims = publishCampaignClaims;
-
 export { isSupabaseConfigured, isSupabasePublishConfigured } from './config';

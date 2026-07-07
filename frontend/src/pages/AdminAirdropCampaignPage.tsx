@@ -15,6 +15,7 @@ import {
   type AdminAirdropCampaign,
 } from '@/lib/supabase/adminRepository';
 import { shortenAddress } from '@/lib/utils';
+import { useAppRole } from '@/providers/AppRoleProvider';
 
 const PAGE_CLASS = 'mx-auto w-full max-w-6xl';
 
@@ -22,11 +23,25 @@ export function AdminAirdropCampaignPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
   const navigate = useNavigate();
   const { address } = useAccount();
+  const { role } = useAppRole();
   const [campaign, setCampaign] = useState<AdminAirdropCampaign | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
+  useEffect(() => {
+    if (role === 'recipient') {
+      navigate('/history', { replace: true });
+    }
+  }, [navigate, role]);
+
   const load = useCallback(async () => {
+    if (role !== 'issuer') {
+      setCampaign(null);
+      setNotFound(true);
+      setLoading(false);
+      return;
+    }
+
     if (!address || !isSupabaseConfigured() || !campaignId || !isAddress(campaignId)) {
       setCampaign(null);
       setNotFound(true);
@@ -49,7 +64,7 @@ export function AdminAirdropCampaignPage() {
     } finally {
       setLoading(false);
     }
-  }, [address, campaignId]);
+  }, [address, campaignId, role]);
 
   useEffect(() => {
     void load();

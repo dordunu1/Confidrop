@@ -230,7 +230,7 @@ export function AirdropPage() {
         }
         return true;
       } catch (e) {
-        toast.error(humanizeError(e, 'Could not post claims'), { id: 'supabase' });
+        toast.error(humanizeError(e, 'Could not publish claims'), { id: 'supabase' });
         return false;
       } finally {
         setPublishingSupabase(false);

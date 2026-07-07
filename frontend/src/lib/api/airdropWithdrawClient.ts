@@ -31,19 +31,26 @@ export type AirdropExtendResult = {
   adminAddress: Address;
 };
 
-export type AirdropPauseResult = {
-  txHash: Hex;
-  airdropAddress: Address;
-  paused: boolean;
-  adminAddress: Address;
-};
-
 function authHeaders(): HeadersInit {
   const secret = import.meta.env.VITE_ISSUE_API_SECRET;
   if (typeof secret === 'string' && secret.trim()) {
     return { Authorization: `Bearer ${secret.trim()}` };
   }
   return {};
+}
+
+/** Extract `{ error }` from contracting-server JSON responses. */
+export function parseIssueApiErrorBody(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return text;
+  try {
+    const data = JSON.parse(trimmed) as { error?: string; message?: string };
+    if (typeof data.error === 'string' && data.error.trim()) return data.error.trim();
+    if (typeof data.message === 'string' && data.message.trim()) return data.message.trim();
+  } catch {
+    /* plain text */
+  }
+  return trimmed;
 }
 
 export async function fetchAirdropRecoveryStatus(
@@ -96,7 +103,7 @@ export async function withdrawAirdropRemaining(params: {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(text || `Withdraw error (${res.status})`);
+    throw new Error(parseIssueApiErrorBody(text) || `Withdraw error (${res.status})`);
   }
 
   return res.json() as Promise<AirdropWithdrawResult>;
@@ -125,39 +132,10 @@ export async function extendAirdropClaimWindow(params: {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(text || `Extend claim window error (${res.status})`);
+    throw new Error(parseIssueApiErrorBody(text) || `Extend claim window error (${res.status})`);
   }
 
   return res.json() as Promise<AirdropExtendResult>;
-}
-
-export async function setAirdropClaimsPaused(params: {
-  airdropAddress: Address;
-  paused: boolean;
-}): Promise<AirdropPauseResult> {
-  const apiUrl = getIssueApiUrl();
-  if (!apiUrl) {
-    throw new Error('Contracting server is not configured (VITE_ISSUE_API_URL).');
-  }
-
-  const res = await fetch(`${apiUrl}/api/airdrop/pause`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(),
-    },
-    body: JSON.stringify({
-      airdropAddress: params.airdropAddress,
-      paused: params.paused,
-    }),
-  });
-
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `Pause claims error (${res.status})`);
-  }
-
-  return res.json() as Promise<AirdropPauseResult>;
 }
 
 export { isIssueApiConfigured };

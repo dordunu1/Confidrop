@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Address } from 'viem';
+import { getAddress } from 'viem';
 import { useAccount, usePublicClient } from 'wagmi';
 import toast from 'react-hot-toast';
 import {
@@ -36,6 +37,8 @@ import {
 import { useFactoryOperatorStatus, useSetFactoryOperator, waitForReceipt } from '@/hooks/useFactoryOperator';
 import type { BalanceGateSnapshot } from '@/hooks/useRevealedConfidentialBalance';
 import { canFundWithBalance, FundBalanceGuide } from '@/components/wizard/FundBalanceGuide';
+import { ClaimWindowPanel } from '@/components/wizard/ClaimWindowPanel';
+import { resolveClaimWindowTimestamps } from '@/lib/claimWindow';
 import { useOptionalZamaSDK } from '@/providers/ZamaSdkProvider';
 import { WalletGate } from '@/components/wizard/WalletGate';
 import { SepoliaGate } from '@/components/wizard/SepoliaGate';
@@ -50,12 +53,20 @@ import { RecipientListEditor } from '@/components/recipients/RecipientListEditor
 import { TokenPairToolbar } from '@/components/tokens/TokenPairToolbar';
 import { useSelectedPair } from '@/hooks/useSelectedPair';
 import {
-  getIssueJobStatus,
   isIssueApiConfigured,
+  getIssueJobStatus,
   mapApiStatusToProgress,
-  sleep,
+  pollIssueJobUntilSettled,
   startIssueJob,
 } from '@/lib/api/issueClaimsClient';
+import {
+  clearPersistedIssueJob,
+  operatorMatchesPersistedJob,
+  persistIssueJob,
+  persistedRecipientsToRows,
+  readAirdropWizardBoot,
+  readPersistedIssueJob,
+} from '@/lib/api/issueJobPersistence';
 import {
   getAirdropClaimAdminAddress,
   isSplitClaimAdmin,
@@ -149,27 +160,33 @@ function IssueProgressPanel({
   );
 }
 
+function loadAirdropWizardBoot() {
+  return readAirdropWizardBoot();
+}
+
 export function AirdropPage() {
   const { address } = useAccount();
   const publicClient = usePublicClient();
   const queryClient = useQueryClient();
   const zamaSDK = useOptionalZamaSDK();
-  const { selected } = useSelectedPair();
+  const { pairs, selected, selectPair } = useSelectedPair();
+  const [wizardBoot] = useState(loadAirdropWizardBoot);
 
   const token = selected?.confidential;
   const tokenLabel = selected ? shieldedLabel(selected) : 'confidential token';
   const factory = TOKENOPS_CONTRACTS.sepolia.confidentialAirdropFactory;
   const dec = CONFIDENTIAL_DECIMALS;
 
-  const [step, setStep] = useState<StepId>('operator');
+  const [step, setStep] = useState<StepId>(wizardBoot.step);
   const [fundAmount, setFundAmount] = useState('10');
-  const [daysOpen, setDaysOpen] = useState('30');
+  const [claimOpenDate, setClaimOpenDate] = useState('');
+  const [claimCloseDate, setClaimCloseDate] = useState('');
   const [userSalt] = useState(() => randomUserSalt());
-  const [airdropAddress, setAirdropAddress] = useState<Address | null>(null);
+  const [airdropAddress, setAirdropAddress] = useState<Address | null>(wizardBoot.airdropAddress);
   const [csv, setCsv] = useState('');
-  const [recipients, setRecipients] = useState<RecipientRow[]>([]);
+  const [recipients, setRecipients] = useState<RecipientRow[]>(wizardBoot.recipients);
   const [issued, setIssued] = useState<IssuedClaim[]>([]);
-  const [issuing, setIssuing] = useState(false);
+  const [issuing, setIssuing] = useState(Boolean(wizardBoot.resumeJobId));
   const [issueProgress, setIssueProgress] = useState<IssueProgressState | null>(null);
   const [manifestHostUrl, setManifestHostUrl] = useState('');
   const [supabasePublished, setSupabasePublished] = useState(false);
@@ -179,6 +196,9 @@ export function AirdropPage() {
     balance: undefined,
     isBusy: false,
   });
+  const resumeIssueJobRef = useRef(false);
+  const pendingResumeJobIdRef = useRef<string | null>(wizardBoot.resumeJobId);
+  const prevTokenRef = useRef<string | null | undefined>(undefined);
 
   const parsedFund = parseTokenAmount(fundAmount, dec);
 
@@ -206,11 +226,11 @@ export function AirdropPage() {
         });
         setSupabasePublished(true);
         if (!quiet) {
-          toast.success(`${count} encrypted claim(s) published`, { id: 'supabase' });
+          toast.success(`${count} encrypted claim(s) posted`, { id: 'supabase' });
         }
         return true;
       } catch (e) {
-        toast.error(humanizeError(e, 'Could not publish claims'), { id: 'supabase' });
+        toast.error(humanizeError(e, 'Could not post claims'), { id: 'supabase' });
         return false;
       } finally {
         setPublishingSupabase(false);
@@ -247,16 +267,46 @@ export function AirdropPage() {
   }, [operatorDone, campaignDone, recipientsDone, issueDone]);
 
   useEffect(() => {
+    if (pendingResumeJobIdRef.current) return;
     if (operatorDone && step === 'operator') setStep('campaign');
   }, [operatorDone, step]);
 
   useEffect(() => {
+    const tokenKey = token ?? null;
+    if (prevTokenRef.current === undefined) {
+      prevTokenRef.current = tokenKey;
+      return;
+    }
+    if (prevTokenRef.current === tokenKey) return;
+    prevTokenRef.current = tokenKey;
+    // Hydrating the token from a persisted issue job is not a user token change.
+    if (pendingResumeJobIdRef.current) return;
+    clearPersistedIssueJob();
     setAirdropAddress(null);
     setIssued([]);
     setRecipients([]);
     setCsv('');
     setStep('operator');
   }, [token]);
+
+  useEffect(() => {
+    if (!pendingResumeJobIdRef.current) return;
+    const persisted = readPersistedIssueJob();
+    if (!persisted?.tokenAddress || pairs.length === 0) return;
+    const target = getAddress(persisted.tokenAddress);
+    if (selected?.confidential && getAddress(selected.confidential) === target) return;
+    const pair = pairs.find((p) => getAddress(p.confidential) === target);
+    if (pair) {
+      prevTokenRef.current = getAddress(pair.confidential);
+      selectPair(pair);
+    }
+  }, [pairs, selected, selectPair]);
+
+  useEffect(() => {
+    if (!pendingResumeJobIdRef.current) return;
+    if (step === 'issue' || step === 'share') return;
+    setStep('issue');
+  }, [step]);
 
   const totalAllocation = useMemo(
     () => (recipients.length > 0 ? totalRecipientAmount(recipients) : 0n),
@@ -270,6 +320,9 @@ export function AirdropPage() {
     totalAllocation > 0n &&
     recipients.length > 0 &&
     campaignFundCoversTotal;
+
+  const stepsNeedingBalanceReveal =
+    step === 'campaign' || step === 'recipients' || step === 'issue';
 
   const onSetOperator = async () => {
     if (!token) {
@@ -291,14 +344,18 @@ export function AirdropPage() {
     if (!address || !parsedFund || !zamaSDK?.relayer || !token) return;
     const claimAdmin = getAirdropClaimAdminAddress(address);
     const now = Math.floor(Date.now() / 1000);
-    const end = now + Number(daysOpen || 30) * 86400;
+    const { startTimestamp, endTimestamp } = resolveClaimWindowTimestamps(
+      claimOpenDate,
+      claimCloseDate,
+      now,
+    );
     try {
       toast.loading('Creating & funding airdrop…', { id: 'campaign' });
       const { airdrop } = await createCampaign.mutateAsync({
         params: {
           token,
-          startTimestamp: now + 60,
-          endTimestamp: end,
+          startTimestamp,
+          endTimestamp,
           canExtendClaimWindow: true,
           admin: claimAdmin,
         },
@@ -330,11 +387,16 @@ export function AirdropPage() {
   };
 
   const finalizeIssuedClaims = useCallback(
-    async (next: IssuedClaim[], options?: { serverPublished?: boolean }) => {
+    async (
+      next: IssuedClaim[],
+      options?: { serverPublished?: boolean; campaignAddress?: Address },
+    ) => {
+      const campaign = options?.campaignAddress ?? airdropAddress;
+      if (!campaign) return;
       setIssued(next);
-      if (!airdropAddress) return;
-      saveClaimBundle(airdropAddress, next);
-      saveCampaignManifest(buildCampaignManifest(airdropAddress, next, selected?.symbol));
+      setAirdropAddress(campaign);
+      saveClaimBundle(campaign, next);
+      saveCampaignManifest(buildCampaignManifest(campaign, next, selected?.symbol));
       if (options?.serverPublished) {
         setSupabasePublished(true);
       } else {
@@ -344,6 +406,25 @@ export function AirdropPage() {
       setStep('share');
     },
     [airdropAddress, publishToSupabase, selected?.symbol],
+  );
+
+  const runIssueJobPolling = useCallback(
+    async (jobId: string, campaign: Address) => {
+      const status = await pollIssueJobUntilSettled(jobId, (jobStatus) => {
+        setIssueProgress(mapApiStatusToProgress(jobStatus));
+      });
+
+      if (status.status === 'done') {
+        clearPersistedIssueJob();
+        const next = status.issued ?? [];
+        await finalizeIssuedClaims(next, { serverPublished: true, campaignAddress: campaign });
+        return;
+      }
+
+      clearPersistedIssueJob();
+      throw new Error(status.error ?? 'Issue job failed');
+    },
+    [finalizeIssuedClaims],
   );
 
   const onIssueClaimsViaBackend = useCallback(async () => {
@@ -363,29 +444,91 @@ export function AirdropPage() {
         })),
       });
 
-      for (;;) {
-        const status = await getIssueJobStatus(jobId);
-        const mapped = mapApiStatusToProgress(status);
-        setIssueProgress(mapped);
+      persistIssueJob({
+        jobId,
+        airdropAddress,
+        operatorAddress: address,
+        tokenAddress: token,
+        tokenSymbol: selected?.symbol,
+        recipients: recipients.map((r) => ({
+          address: r.address,
+          amount: r.amount.toString(),
+          amountLabel: r.amountLabel,
+        })),
+      });
 
-        if (status.status === 'done') {
-          const next = status.issued ?? [];
-          await finalizeIssuedClaims(next, { serverPublished: true });
-          break;
-        }
-        if (status.status === 'error') {
-          throw new Error(status.error ?? 'Issue job failed');
-        }
-        await sleep(1000);
-      }
+      await runIssueJobPolling(jobId, airdropAddress);
+      pendingResumeJobIdRef.current = null;
     } catch (e) {
       toast.error(humanizeError(e), { id: 'issue' });
     } finally {
       setIssuing(false);
+      if (!readPersistedIssueJob()) {
+        setIssueProgress(null);
+      }
     }
-  }, [airdropAddress, recipients, selected?.symbol, address, finalizeIssuedClaims]);
+  }, [airdropAddress, recipients, selected?.symbol, address, token, runIssueJobPolling]);
 
   const issueApiConfigured = isIssueApiConfigured();
+
+  useEffect(() => {
+    const jobId = pendingResumeJobIdRef.current;
+    if (!jobId || !issueApiConfigured || resumeIssueJobRef.current) return;
+
+    const persisted = readPersistedIssueJob();
+    if (!persisted || !operatorMatchesPersistedJob(address, persisted)) return;
+
+    resumeIssueJobRef.current = true;
+    const campaign = getAddress(persisted.airdropAddress);
+    const rows = persistedRecipientsToRows(persisted.recipients);
+
+    setAirdropAddress(campaign);
+    setRecipients(rows);
+    setStep('issue');
+    setIssuing(true);
+
+    void (async () => {
+      try {
+        const initial = await getIssueJobStatus(jobId);
+        setIssueProgress(mapApiStatusToProgress(initial));
+
+        if (initial.status === 'done') {
+          clearPersistedIssueJob();
+          pendingResumeJobIdRef.current = null;
+          await finalizeIssuedClaims(initial.issued ?? [], {
+            serverPublished: true,
+            campaignAddress: campaign,
+          });
+          return;
+        }
+        if (initial.status === 'error') {
+          throw new Error(initial.error ?? 'Issue job failed');
+        }
+
+        toast.loading('Resuming claim issuance…', { id: 'issue' });
+        await runIssueJobPolling(jobId, campaign);
+        pendingResumeJobIdRef.current = null;
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        if (message.includes('404') || message.toLowerCase().includes('not found')) {
+          clearPersistedIssueJob();
+          pendingResumeJobIdRef.current = null;
+          toast.error(
+            'Issue job expired on the server (e.g. after a redeploy). Start issuing again.',
+            { id: 'issue' },
+          );
+        } else {
+          toast.error(humanizeError(e), { id: 'issue' });
+        }
+      } finally {
+        setIssuing(false);
+        if (!readPersistedIssueJob()) {
+          setIssueProgress(null);
+        }
+        resumeIssueJobRef.current = false;
+      }
+    })();
+  }, [issueApiConfigured, address, finalizeIssuedClaims, runIssueJobPolling]);
 
   const onIssueClaims = useCallback(async () => {
     if (!issueApiConfigured) {
@@ -438,7 +581,12 @@ export function AirdropPage() {
 
       <TokenPairToolbar
         description="Pick the ERC-7984 token to fund and distribute. Decrypt your balance before funding or issuing."
-        balanceHint="Required before Create & fund or Issue — confirms you have enough confidential tokens."
+        balanceHint={
+          stepsNeedingBalanceReveal && !balanceGate.revealed
+            ? 'Opening your wallet to decrypt balance…'
+            : 'Required before Create & fund or Issue — confirms you have enough confidential tokens.'
+        }
+        autoReveal={stepsNeedingBalanceReveal && !issuing}
         onBalanceGateChange={setBalanceGate}
       />
 
@@ -517,7 +665,7 @@ export function AirdropPage() {
               description="Deploy a ConfidentialAirdrop clone and fund it with encrypted tokens in one transaction."
             >
               <ZamaGate>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4">
                   <Input
                     label="Fund amount"
                     inputMode="decimal"
@@ -525,11 +673,12 @@ export function AirdropPage() {
                     onChange={(e) => setFundAmount(e.target.value)}
                     hint={`Raw units use ${dec} decimals`}
                   />
-                  <Input
-                    label="Claim window (days)"
-                    inputMode="numeric"
-                    value={daysOpen}
-                    onChange={(e) => setDaysOpen(e.target.value)}
+                  <ClaimWindowPanel
+                    openDate={claimOpenDate}
+                    closeDate={claimCloseDate}
+                    onOpenChange={setClaimOpenDate}
+                    onCloseChange={setClaimCloseDate}
+                    disabled={createCampaign.isPending}
                   />
                 </div>
                 <p className="text-xs leading-relaxed text-[var(--color-text-tertiary)]">
@@ -592,6 +741,8 @@ export function AirdropPage() {
                 decimals={dec}
                 onConfirm={onRecipientsLoaded}
                 confirmLabel="Load recipients"
+                previewEyebrow="Recipients preview"
+                readyFilterLabel="To issue"
                 loadedCount={recipients.length}
                 loadedSummary={
                   recipients.length > 0
@@ -616,6 +767,12 @@ export function AirdropPage() {
               title="Step 4 — Issue claim authorizations"
               description="The contracting server encrypts each allocation and signs EIP-712 authorizations with the claim admin key, then publishes to the registry."
             >
+              {issuing ? (
+                <p className="confidrop-callout mb-4 text-sm text-[var(--color-text-secondary)]">
+                  Issuance in progress on the server. You can refresh this page — it will resume on
+                  Step 4 and pick up where the job left off.
+                </p>
+              ) : null}
               {!airdropAddress ? (
                 <p className="text-sm text-[var(--color-text-tertiary)]">Create a campaign first.</p>
               ) : (

@@ -7,6 +7,7 @@ import {
   type StoredVestingRow,
 } from '@/lib/supabase/vestingRepository';
 import { ClaimCampaignTable } from '@/components/claim/ClaimCampaignTable';
+import { ClaimEligibilitySection } from '@/components/claim/ClaimEligibilitySection';
 import { ClaimNotEligibleCard } from '@/components/claim/ClaimNotEligibleCard';
 import { ClaimLookupSkeleton } from '@/components/ui/Skeleton';
 import { WizardSection } from '@/components/wizard/WizardStepGrid';
@@ -114,18 +115,22 @@ export function VestingClaimPanel({ campaignSearch = '' }: VestingClaimPanelProp
   }
 
   return (
-    <WizardSection
-      title="Your vesting schedules"
-      description="Select a schedule to reveal and claim unlocked tokens."
+    <ClaimEligibilitySection
+      title="Your vesting"
+      description="Select a vesting schedule you are eligible for to reveal and claim unlocked tokens."
     >
       <ClaimCampaignTable
+        variant="vesting"
         rows={filteredRows.map((row) => ({
           id: `${row.managerAddress}-${row.vestingId}`,
           campaignId: row.managerAddress,
           tokenSymbol: row.tokenSymbol,
+          vestingId: row.vestingId,
+          memberName: row.memberName,
+          memberRole: row.memberRole,
           onSelect: () => setActive(row),
         }))}
       />
-    </WizardSection>
+    </ClaimEligibilitySection>
   );
 }

@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { useAccount, useWalletClient } from 'wagmi';
 import { useSelectedPair } from '@/hooks/useSelectedPair';
 import { useRevealedConfidentialBalance, type BalanceGateSnapshot } from '@/hooks/useRevealedConfidentialBalance';
 import { shieldedLabel } from '@/lib/tokenLabels';
@@ -12,11 +13,50 @@ type Props = {
   description?: string;
   balanceHint?: string;
   onBalanceGateChange?: (gate: BalanceGateSnapshot) => void;
+  /** When true, prompt wallet decrypt once (e.g. on airdrop issue step). */
+  autoReveal?: boolean;
 };
 
-export function TokenPairToolbar({ description, balanceHint, onBalanceGateChange }: Props) {
+export function TokenPairToolbar({
+  description,
+  balanceHint,
+  onBalanceGateChange,
+  autoReveal = false,
+}: Props) {
   const { pairs, selected, selectPair, isRegistrySyncing } = useSelectedPair();
+  const { isConnected } = useAccount();
+  const { data: walletClient, isLoading: walletClientLoading } = useWalletClient();
+  const revealInFlight = useRef(false);
   const balance = useRevealedConfidentialBalance(selected?.confidential);
+
+  useEffect(() => {
+    if (!autoReveal) {
+      revealInFlight.current = false;
+      return;
+    }
+    if (
+      revealInFlight.current ||
+      balance.revealed ||
+      balance.isBusy ||
+      !isConnected ||
+      walletClientLoading ||
+      !walletClient
+    ) {
+      return;
+    }
+    revealInFlight.current = true;
+    void balance.reveal().finally(() => {
+      revealInFlight.current = false;
+    });
+  }, [
+    autoReveal,
+    balance.revealed,
+    balance.isBusy,
+    balance.reveal,
+    isConnected,
+    walletClient,
+    walletClientLoading,
+  ]);
 
   useEffect(() => {
     onBalanceGateChange?.(balance.snapshot);

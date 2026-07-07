@@ -9,9 +9,23 @@ const REJECTION_MARKERS = [
   '4001',
 ] as const;
 
-function isWalletRejection(text: string): boolean {
+export function isWalletRejection(text: string): boolean {
   const lower = text.toLowerCase();
   return REJECTION_MARKERS.some((m) => lower.includes(m));
+}
+
+/** Wagmi / Zama hooks before wallet client has hydrated (common right after refresh). */
+export function isWalletNotReadyError(err: unknown): boolean {
+  const parts: string[] = [];
+  if (err instanceof Error) {
+    parts.push(err.message);
+    if ('shortMessage' in err && typeof err.shortMessage === 'string') {
+      parts.push(err.shortMessage);
+    }
+  } else if (typeof err === 'string') {
+    parts.push(err);
+  }
+  return /walletClient|read.only mode|read-only mode/i.test(parts.join(' '));
 }
 
 export function walletHumanizeError(err: unknown): string | null {

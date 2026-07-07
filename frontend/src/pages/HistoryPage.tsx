@@ -155,6 +155,92 @@ export function HistoryPage() {
   const hasAdminActivity =
     adminCampaigns.length > 0 || adminVestings.length > 0 || adminDisperses.length > 0;
 
+  const claimsReceivedSection = (
+    <section>
+      <h2 className="text-lg font-semibold">Claims received</h2>
+      <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+        Successful airdrop and vesting claims for this wallet.
+      </p>
+      {claimRows.length === 0 ? (
+        <div className="mt-4 confidrop-panel px-6 py-16 text-center sm:py-20">
+          <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+            No claims recorded yet
+          </p>
+          <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
+            After you claim an airdrop or vesting schedule, it will appear here automatically.
+          </p>
+        </div>
+      ) : (
+        <div className="confidrop-table-wrap">
+          <table className={HISTORY_TABLE_CLASS}>
+            <thead>
+              <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
+                <th className={HISTORY_TH_CLASS}>When</th>
+                <th className={HISTORY_TH_CLASS}>Type</th>
+                <th className={HISTORY_TH_CLASS}>Token</th>
+                <th className={HISTORY_TH_CLASS}>Amount</th>
+                <th className={HISTORY_TH_CLASS}>Reference</th>
+                <th className={HISTORY_TH_CLASS}>Transaction</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paginatedClaimRows.map((row) => (
+                <tr
+                  key={row.id}
+                  className="border-b border-[var(--color-border-light)] last:border-b-0"
+                >
+                  <td
+                    className={`${HISTORY_TD_CLASS} whitespace-nowrap text-[var(--color-text-secondary)]`}
+                  >
+                    {formatActivityDate(row.claimedAt)}
+                  </td>
+                  <td className={HISTORY_TD_CLASS}>
+                    <ActivityTypeCell type={row.claimType} />
+                  </td>
+                  <td className={HISTORY_TD_CLASS}>
+                    <ActivityTokenCell row={row} />
+                  </td>
+                  <td className={HISTORY_TD_CLASS}>
+                    <ActivityAmountCell row={row} />
+                  </td>
+                  <td className={`${HISTORY_TD_CLASS} max-w-[220px] truncate font-mono text-xs`}>
+                    {shortenAddress(activityReferenceLabel(row), 8, 6)}
+                  </td>
+                  <td className={HISTORY_TD_CLASS}>
+                    <a
+                      href={sepoliaTxUrl(row.txHash)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-mono text-xs underline underline-offset-2"
+                    >
+                      {shortenAddress(row.txHash, 8, 6)}
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <TablePagination
+            page={claimsPage}
+            totalItems={claimRows.length}
+            pageSize={HISTORY_PAGE_SIZE}
+            onPageChange={setClaimsPage}
+          />
+        </div>
+      )}
+    </section>
+  );
+
+  const distributionsSection = hasAdminActivity ? (
+    <AdminCreatedActivitySection
+      campaigns={adminCampaigns}
+      vestings={adminVestings}
+      disperses={adminDisperses}
+      page={adminCreatedPage}
+      onPageChange={setAdminCreatedPage}
+    />
+  ) : null;
+
   return (
     <div className={HISTORY_PAGE_CLASS}>
       <section className="hero-gradient app-illustrated-hero app-illustrated-hero--history">
@@ -165,7 +251,7 @@ export function HistoryPage() {
           <h1 className="mt-2 text-3xl font-semibold">History</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--color-text-secondary)]">
             {hasAdminActivity
-              ? 'Claims you received as a recipient, and airdrops, vesting, or disperses you created. Amounts stay encrypted until you reveal them with your wallet.'
+              ? 'Distributions you created, plus claims you received as a recipient. Amounts stay encrypted until you reveal them with your wallet.'
               : 'Successful airdrop and vesting claims for this wallet. Amounts stay encrypted until you reveal them with your wallet.'}
           </p>
         </div>
@@ -190,92 +276,14 @@ export function HistoryPage() {
               </div>
             ) : (
               <div className="mt-8 space-y-10">
-                <section>
-                  <h2 className="text-lg font-semibold">Claims received</h2>
-                  <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-                    Successful airdrop and vesting claims for this wallet.
-                  </p>
-                  {claimRows.length === 0 ? (
-                    <div className="mt-4 confidrop-panel px-6 py-16 text-center sm:py-20">
-                      <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-                        No claims recorded yet
-                      </p>
-                      <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-                        After you claim an airdrop or vesting schedule, it will appear here
-                        automatically.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="confidrop-table-wrap">
-                      <table className={HISTORY_TABLE_CLASS}>
-                        <thead>
-                          <tr className="border-b border-[var(--color-border-light)] bg-[var(--color-surface)]">
-                            <th className={HISTORY_TH_CLASS}>When</th>
-                            <th className={HISTORY_TH_CLASS}>Type</th>
-                            <th className={HISTORY_TH_CLASS}>Token</th>
-                            <th className={HISTORY_TH_CLASS}>Amount</th>
-                            <th className={HISTORY_TH_CLASS}>Reference</th>
-                            <th className={HISTORY_TH_CLASS}>Transaction</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {paginatedClaimRows.map((row) => (
-                            <tr
-                              key={row.id}
-                              className="border-b border-[var(--color-border-light)] last:border-b-0"
-                            >
-                              <td
-                                className={`${HISTORY_TD_CLASS} whitespace-nowrap text-[var(--color-text-secondary)]`}
-                              >
-                                {formatActivityDate(row.claimedAt)}
-                              </td>
-                              <td className={HISTORY_TD_CLASS}>
-                                <ActivityTypeCell type={row.claimType} />
-                              </td>
-                              <td className={HISTORY_TD_CLASS}>
-                                <ActivityTokenCell row={row} />
-                              </td>
-                              <td className={HISTORY_TD_CLASS}>
-                                <ActivityAmountCell row={row} />
-                              </td>
-                              <td
-                                className={`${HISTORY_TD_CLASS} max-w-[220px] truncate font-mono text-xs`}
-                              >
-                                {shortenAddress(activityReferenceLabel(row), 8, 6)}
-                              </td>
-                              <td className={HISTORY_TD_CLASS}>
-                                <a
-                                  href={sepoliaTxUrl(row.txHash)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="font-mono text-xs underline underline-offset-2"
-                                >
-                                  {shortenAddress(row.txHash, 8, 6)}
-                                </a>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      <TablePagination
-                        page={claimsPage}
-                        totalItems={claimRows.length}
-                        pageSize={HISTORY_PAGE_SIZE}
-                        onPageChange={setClaimsPage}
-                      />
-                    </div>
-                  )}
-                </section>
-
                 {hasAdminActivity ? (
-                  <AdminCreatedActivitySection
-                    campaigns={adminCampaigns}
-                    vestings={adminVestings}
-                    disperses={adminDisperses}
-                    page={adminCreatedPage}
-                    onPageChange={setAdminCreatedPage}
-                  />
-                ) : null}
+                  <>
+                    {distributionsSection}
+                    {claimsReceivedSection}
+                  </>
+                ) : (
+                  claimsReceivedSection
+                )}
               </div>
             )}
           </ZamaGate>

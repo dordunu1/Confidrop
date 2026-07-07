@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { zeroAddress } from 'viem';
 import type { Address } from 'viem';
-import { useAccount } from 'wagmi';
+import { useAccount, useWalletClient } from 'wagmi';
 import toast from 'react-hot-toast';
 import { useAllow, useConfidentialBalance, useIsAllowed } from '@zama-fhe/react-sdk';
 import { humanizeError } from '@/lib/humanizeError';
+import { isWalletNotReadyError } from '@/lib/walletHumanizeError';
 
 export type BalanceGateSnapshot = {
   revealed: boolean;
@@ -14,6 +15,7 @@ export type BalanceGateSnapshot = {
 
 export function useRevealedConfidentialBalance(tokenAddress: Address | undefined) {
   const { isConnected, address } = useAccount();
+  const { data: walletClient, isLoading: walletClientLoading } = useWalletClient();
   const confAddr = tokenAddress;
 
   const [revealed, setRevealed] = useState(false);
@@ -30,7 +32,7 @@ export function useRevealedConfidentialBalance(tokenAddress: Address | undefined
     error: confError,
   } = useConfidentialBalance(
     { tokenAddress: confAddr ?? zeroAddress },
-    { enabled: balanceRequested && Boolean(confAddr) && isConnected },
+    { enabled: balanceRequested && Boolean(confAddr) && isConnected && Boolean(walletClient) },
   );
 
   useEffect(() => {
@@ -41,7 +43,9 @@ export function useRevealedConfidentialBalance(tokenAddress: Address | undefined
   useEffect(() => {
     if (!balanceRequested || confLoading) return;
     if (confError) {
-      toast.error(humanizeError(confError));
+      if (!isWalletNotReadyError(confError)) {
+        toast.error(humanizeError(confError));
+      }
       setRevealed(false);
       setBalanceRequested(false);
       return;
@@ -51,31 +55,35 @@ export function useRevealedConfidentialBalance(tokenAddress: Address | undefined
     }
   }, [balanceRequested, confLoading, confError, decryptedBalance]);
 
-  const isBusy = isAllowing || confLoading;
+  const isBusy = isAllowing || confLoading || walletClientLoading;
 
-  const onDecrypt = async () => {
-    if (!confAddr || !address || allowCheckLoading) return;
+  const reveal = useCallback(async () => {
+    if (!confAddr || !address || allowCheckLoading || walletClientLoading || !walletClient) {
+      return;
+    }
     try {
       if (allowed !== true) {
         await allow([confAddr]);
       }
       setBalanceRequested(true);
     } catch (e) {
-      toast.error(humanizeError(e));
+      if (!isWalletNotReadyError(e)) {
+        toast.error(humanizeError(e));
+      }
       setRevealed(false);
       setBalanceRequested(false);
     }
-  };
+  }, [confAddr, address, allowCheckLoading, walletClientLoading, walletClient, allowed, allow]);
 
-  const hideBalance = () => {
+  const hideBalance = useCallback(() => {
     setRevealed(false);
     setBalanceRequested(false);
-  };
+  }, []);
 
-  const toggleDecrypt = () => {
+  const toggleDecrypt = useCallback(() => {
     if (revealed) hideBalance();
-    else void onDecrypt();
-  };
+    else void reveal();
+  }, [revealed, hideBalance, reveal]);
 
   const snapshot: BalanceGateSnapshot = useMemo(
     () => ({
@@ -91,6 +99,8 @@ export function useRevealedConfidentialBalance(tokenAddress: Address | undefined
     decryptedBalance: revealed ? decryptedBalance : undefined,
     isBusy,
     isConnected,
+    walletReady: isConnected && !walletClientLoading && Boolean(walletClient),
+    reveal,
     toggleDecrypt,
     snapshot,
   };

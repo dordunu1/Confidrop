@@ -75,7 +75,10 @@ export function AdminActivityRecipientsCell({ row, adminAddress }: Props) {
       className="admin-history-recipients-btn"
       disabled={loading}
       title={progressLabel ? 'Refresh claim progress' : 'Check claim progress'}
-      onClick={() => void loadProgress()}
+      onClick={(event) => {
+        event.stopPropagation();
+        void loadProgress();
+      }}
     >
       {loading ? 'Checking claims…' : displayLabel}
     </button>

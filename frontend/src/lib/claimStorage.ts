@@ -51,6 +51,13 @@ export function listClaimsForRecipient(recipient: Address | undefined): SavedCla
   return readAll().filter((r) => r.recipient.toLowerCase() === needle);
 }
 
+export function listClaimsForCampaign(airdropAddress: Address): SavedClaimRecord[] {
+  const needle = airdropAddress.toLowerCase();
+  return readAll()
+    .filter((r) => r.airdropAddress.toLowerCase() === needle)
+    .sort((a, b) => a.recipient.localeCompare(b.recipient));
+}
+
 export function saveSingleClaim(airdropAddress: Address, claim: IssuedClaim): void {
   saveClaimBundle(airdropAddress, [claim]);
 }

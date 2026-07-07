@@ -120,3 +120,18 @@ export function mapApiStatusToProgress(
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+/** Poll until the contracting server reports `done` or `error`. */
+export async function pollIssueJobUntilSettled(
+  jobId: string,
+  onProgress?: (status: IssueJobStatusResponse) => void,
+): Promise<IssueJobStatusResponse> {
+  for (;;) {
+    const status = await getIssueJobStatus(jobId);
+    onProgress?.(status);
+    if (status.status === 'done' || status.status === 'error') {
+      return status;
+    }
+    await sleep(1000);
+  }
+}

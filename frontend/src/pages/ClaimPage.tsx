@@ -50,12 +50,17 @@ import { useDecryptHandle } from '@/hooks/useDecryptHandle';
 import { ZamaGate } from '@/components/wizard/ZamaGate';
 import { WizardSection } from '@/components/wizard/WizardStepGrid';
 import { ClaimCampaignTable } from '@/components/claim/ClaimCampaignTable';
+import { ClaimEligibilitySection } from '@/components/claim/ClaimEligibilitySection';
+import { listObserverAirdropCampaigns } from '@/lib/supabase/observerRepository';
 import { ClaimNotEligibleCard } from '@/components/claim/ClaimNotEligibleCard';
 import { Button } from '@/components/ui/Button';
-import { StepCard } from '@/components/ui/StepCard';
 import { DetailCardsPanel } from '@/components/ui/DetailCardsPanel';
 import { ClaimLookupSkeleton } from '@/components/ui/Skeleton';
 import { ClaimAllocationSummary } from '@/components/claim/ClaimAllocationSummary';
+import { AlreadyClaimedAirdropModal } from '@/components/claim/AlreadyClaimedAirdropModal';
+import { ClaimModalBackdrop } from '@/components/claim/ClaimModalBackdrop';
+import { ClaimActionPanel } from '@/components/claim/ClaimActionPanel';
+import { ClaimFlowLayout, ClaimFlowTokenHeader } from '@/components/claim/ClaimFlowLayout';
 import { useClaimWindowCountdown } from '@/components/claim/ClaimWindowCountdown';
 import { TokenAvatar } from '@/components/tokens/TokenAvatar';
 import { shieldedLabel } from '@/lib/tokenLabels';
@@ -95,32 +100,6 @@ function TokenWithIcon({
       />
       <span>{symbol}</span>
     </span>
-  );
-}
-
-function ClaimTokenHighlight({
-  symbol,
-  subtitle,
-  iconSymbol,
-}: {
-  symbol: string;
-  subtitle: string;
-  iconSymbol?: string;
-}) {
-  const slugSource = iconSymbol ?? symbol;
-  return (
-    <div className="confidrop-panel flex items-center gap-3 px-4 py-3">
-      <TokenAvatar
-        label={symbol}
-        shielded
-        iconSlug={iconSlugFromSymbol(slugSource)}
-        size="md"
-      />
-      <div className="min-w-0">
-        <p className="text-lg font-semibold text-[var(--color-text-primary)]">{symbol}</p>
-        <p className="text-xs text-[var(--color-text-tertiary)]">{subtitle}</p>
-      </div>
-    </div>
   );
 }
 
@@ -194,6 +173,9 @@ function ClaimFlow({
     address && active.claim.recipient.toLowerCase() === address.toLowerCase(),
   );
 
+  const checkingClaimStatus =
+    walletMatches && alreadyClaimed.isLoading && alreadyClaimed.data === undefined;
+
   const canClaim =
     walletMatches &&
     windowActive.data === true &&
@@ -255,157 +237,144 @@ function ClaimFlow({
     }
   };
 
-  const tokenDetailValue = displayTokenLabel ? (
-    <TokenWithIcon symbol={displayTokenLabel} iconSymbol={displayToken ?? displayTokenLabel} />
+  const timelineSteps = [
+    {
+      step: 1,
+      title: 'Allocation found',
+      subtitle: 'Wallet matched',
+      done: true,
+    },
+    {
+      step: 2,
+      title: 'Reveal amount',
+      subtitle: isClaimedOnChain ? 'Not available after claim' : 'Decrypt allocation',
+      done: isClaimedOnChain || revealedAmount != null,
+      active: !isClaimedOnChain && revealedAmount == null,
+    },
+    {
+      step: 3,
+      title: 'Claim',
+      subtitle: 'Receive tokens',
+      done: claimDone || isClaimedOnChain,
+      active: canClaim && !isClaimInFlight && !isClaimedOnChain,
+    },
+  ];
+
+  const allocationLabel =
+    revealedAmount != null ? (
+      <span className="text-base font-semibold tabular-nums sm:text-lg">
+        {formatBalanceDisplay(revealedAmount, CONFIDENTIAL_DECIMALS)}
+        {displayTokenLabel ? ` ${displayTokenLabel}` : ''}
+      </span>
+    ) : undefined;
+
+  const claimWindowFooter = claimEndTime.data ? (
+    <>
+      Claim window closes{' '}
+      {new Date(claimEndTime.data * 1000).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })}
+      {claimWindowLabel !== 'Closed' && claimWindowLabel !== 'Checking…'
+        ? ` · ${claimWindowLabel}`
+        : ''}
+    </>
   ) : null;
 
   return (
     <>
+      {checkingClaimStatus ? <ClaimModalBackdrop /> : null}
+
       {isClaimedOnChain ? (
-        <div className="mt-6 space-y-4">
-          {displayToken ? (
-            <ClaimTokenHighlight
-              symbol={displayToken}
-              subtitle="Already claimed with this wallet"
-            />
-          ) : null}
-          <DetailCardsPanel
-            items={[
-              {
-                id: 'campaign',
-                label: 'Campaign',
-                value: active.airdropAddress,
-                mono: true,
-              },
-              ...(tokenDetailValue
-                ? [
-                    {
-                      id: 'token',
-                      label: 'Claimed token',
-                      value: tokenDetailValue,
-                    },
-                  ]
-                : [
-                    {
-                      id: 'status',
-                      label: 'Status',
-                      value: 'Already claimed with this wallet',
-                    },
-                  ]),
-            ]}
-          />
+        <AlreadyClaimedAirdropModal
+          claim={{
+            airdropAddress: active.airdropAddress,
+            recipient: active.claim.recipient,
+            tokenSymbol: displayToken ?? active.tokenSymbol,
+            payload: parsedPayload,
+          }}
+          fromClaimNavigation
+          onClose={() => onDismiss?.()}
+        />
+      ) : null}
+
+      {!isClaimedOnChain && onDismiss ? (
+        <div className="claim-flow-shell__toolbar">
+          <Button variant="secondary" size="sm" onClick={onDismiss}>
+            Choose a different campaign
+          </Button>
         </div>
       ) : null}
 
-      {onDismiss ? (
-        <Button className="mt-4" variant="secondary" size="sm" onClick={onDismiss}>
-          Choose a different campaign
-        </Button>
-      ) : null}
-
-      {!isClaimedOnChain && displayTokenLabel ? (
-        <div className="mt-6">
-          <ClaimTokenHighlight
-            symbol={displayTokenLabel}
-            iconSymbol={displayToken}
-            subtitle="Confidential airdrop allocation"
+      {!isClaimedOnChain && !checkingClaimStatus ? (
+        <div className="claim-flow-shell">
+          <ClaimFlowLayout
+            header={
+              displayTokenLabel ? (
+                <ClaimFlowTokenHeader
+                  symbol={displayTokenLabel}
+                  iconSymbol={displayToken}
+                  subtitle="Confidential airdrop allocation"
+                />
+              ) : undefined
+            }
+            steps={timelineSteps}
+            summaryTitle="Your allocation"
+            summary={
+              <ClaimAllocationSummary
+                airdropAddress={active.airdropAddress}
+                recipient={active.claim.recipient}
+                allocationLabel={allocationLabel}
+                tokenSymbol={displayTokenLabel ?? displayToken ?? campaignTokenFromDb ?? undefined}
+                tokenLoading={campaignTokenLoading}
+                claimWindowLabel={claimWindowLabel}
+                windowActive={windowActive.data}
+                sigValid={sigValid.data}
+                alreadyClaimed={alreadyClaimed.data}
+                isClaimedOnChain={isClaimedOnChain}
+                walletMatches={walletMatches}
+                address={address}
+              />
+            }
+            action={
+              walletMatches ? (
+                <ClaimActionPanel
+                  lead="Decrypt your confidential allocation, then claim tokens to this wallet before the window closes."
+                  revealedAmount={
+                    revealedAmount != null
+                      ? formatBalanceDisplay(revealedAmount, CONFIDENTIAL_DECIMALS)
+                      : undefined
+                  }
+                  revealedToken={
+                    displayTokenLabel ? (
+                      <TokenWithIcon symbol={displayTokenLabel} iconSymbol={displayToken} size="md" />
+                    ) : undefined
+                  }
+                  maskedHint={`${CONFIDENTIAL_AMOUNT_MASK}`}
+                  footer={claimWindowFooter}
+                >
+                  <ZamaGate>
+                    <Button
+                      variant="secondary"
+                      loading={isRevealing}
+                      disabled={isRevealing}
+                      onClick={() => void onReveal()}
+                    >
+                      Reveal my allocation
+                    </Button>
+                    <Button
+                      loading={isClaimInFlight}
+                      disabled={!canClaim || isClaimInFlight || claimDone}
+                      onClick={() => void onClaim()}
+                    >
+                      {claimDone ? 'Claimed ✓' : isClaimInFlight ? 'Confirming…' : 'Claim tokens'}
+                    </Button>
+                  </ZamaGate>
+                </ClaimActionPanel>
+              ) : undefined
+            }
           />
         </div>
-      ) : null}
-
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <StepCard step={1} title="Allocation found" subtitle="Wallet matched" done />
-        <StepCard
-          step={2}
-          title="Reveal amount"
-          subtitle={isClaimedOnChain ? 'Not available after claim' : 'Decrypt allocation'}
-          done={isClaimedOnChain || revealedAmount != null}
-          active={!isClaimedOnChain && revealedAmount == null}
-        />
-        <StepCard
-          step={3}
-          title="Claim"
-          subtitle="Receive tokens"
-          done={claimDone || isClaimedOnChain}
-          active={canClaim && !isClaimInFlight && !isClaimedOnChain}
-        />
-      </div>
-
-      <WizardSection title="Your allocation">
-        <ClaimAllocationSummary
-          airdropAddress={active.airdropAddress}
-          recipient={active.claim.recipient}
-          tokenSymbol={displayTokenLabel ?? displayToken ?? campaignTokenFromDb ?? undefined}
-          tokenLoading={campaignTokenLoading}
-          claimWindowLabel={claimWindowLabel}
-          windowActive={windowActive.data}
-          sigValid={sigValid.data}
-          alreadyClaimed={alreadyClaimed.data}
-          isClaimedOnChain={isClaimedOnChain}
-          walletMatches={walletMatches}
-          address={address}
-        />
-      </WizardSection>
-
-      {walletMatches && !isClaimedOnChain ? (
-        <section className="hero-gradient mt-6 p-6 sm:p-10">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
-            Reveal & claim
-          </p>
-          <p className="mt-2 max-w-lg text-sm leading-relaxed text-[var(--color-text-secondary)]">
-            Decrypt your confidential allocation, then claim tokens to this wallet before the window
-            closes.
-          </p>
-          <ZamaGate>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button
-                variant="secondary"
-                loading={isRevealing}
-                disabled={isRevealing}
-                onClick={() => void onReveal()}
-              >
-                Reveal my allocation
-              </Button>
-              <Button
-                loading={isClaimInFlight}
-                disabled={!canClaim || isClaimInFlight || claimDone}
-                onClick={() => void onClaim()}
-              >
-                {claimDone ? 'Claimed ✓' : isClaimInFlight ? 'Confirming…' : 'Claim tokens'}
-              </Button>
-            </div>
-            {revealedAmount != null ? (
-              <div className="mt-8 flex flex-wrap items-end gap-x-4 gap-y-3">
-                <p className="text-4xl font-semibold tabular-nums tracking-tight text-[var(--color-text-primary)] sm:text-5xl">
-                  {formatBalanceDisplay(revealedAmount, CONFIDENTIAL_DECIMALS)}
-                </p>
-                {displayTokenLabel ? (
-                  <div className="pb-1 text-lg font-semibold sm:text-xl">
-                    <TokenWithIcon symbol={displayTokenLabel} iconSymbol={displayToken} size="md" />
-                  </div>
-                ) : (
-                  <span className="pb-1 text-lg text-[var(--color-text-secondary)]">tokens</span>
-                )}
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-[var(--color-text-secondary)]">
-                Allocation stays encrypted ({CONFIDENTIAL_AMOUNT_MASK}) until you reveal.
-              </p>
-            )}
-            {claimEndTime.data ? (
-              <p className="mt-4 text-xs text-[var(--color-text-tertiary)]">
-                Claim window closes{' '}
-                {new Date(claimEndTime.data * 1000).toLocaleString(undefined, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}
-                {claimWindowLabel !== 'Closed' && claimWindowLabel !== 'Checking…'
-                  ? ` · ${claimWindowLabel}`
-                  : ''}
-              </p>
-            ) : null}
-          </ZamaGate>
-        </section>
       ) : null}
     </>
   );
@@ -440,6 +409,9 @@ export function AirdropClaimPanel({
   const [manifestError, setManifestError] = useState<string | null>(null);
   const [supabaseLoading, setSupabaseLoading] = useState(false);
   const [supabaseRows, setSupabaseRows] = useState<StoredClaimRow[]>([]);
+  const [airdropStatsByAddress, setAirdropStatsByAddress] = useState<
+    Record<string, { claimedCount: number; recipientCount: number }>
+  >({});
   /** Stops auto-fetch from immediately re-opening the same campaign after dismiss. */
   const [lookupDismissed, setLookupDismissed] = useState(false);
 
@@ -519,6 +491,33 @@ export function AirdropClaimPanel({
     },
     [],
   );
+
+  useEffect(() => {
+    if (!isSupabaseConfigured() || supabaseRows.length <= 1) {
+      setAirdropStatsByAddress({});
+      return;
+    }
+
+    let cancelled = false;
+    void listObserverAirdropCampaigns().then((campaigns) => {
+      if (cancelled) return;
+      const eligible = new Set(supabaseRows.map((row) => row.airdropAddress.toLowerCase()));
+      const next: Record<string, { claimedCount: number; recipientCount: number }> = {};
+      for (const campaign of campaigns) {
+        const key = campaign.airdropAddress.toLowerCase();
+        if (!eligible.has(key)) continue;
+        next[key] = {
+          claimedCount: campaign.claimedCount,
+          recipientCount: campaign.recipientCount,
+        };
+      }
+      setAirdropStatsByAddress(next);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [supabaseRows]);
 
   useEffect(() => {
     if (!isSupabaseConfigured() || !submittedCampaign) {
@@ -786,19 +785,25 @@ export function AirdropClaimPanel({
           ) : null}
 
           {!active && isSupabaseConfigured() && address && !supabaseLoading && supabaseRows.length > 1 ? (
-            <WizardSection
-              title="Your campaigns"
-              description="Select a campaign to claim. Amounts stay encrypted until you reveal."
+            <ClaimEligibilitySection
+              title="Your airdrops"
+              description="Select an airdrop you are eligible for to claim."
             >
               <ClaimCampaignTable
-                rows={supabaseRows.map((row) => ({
-                  id: `${row.airdropAddress}-${row.payload.encryptedInput.handle}`,
-                  campaignId: row.airdropAddress,
-                  tokenSymbol: row.tokenSymbol,
-                  onSelect: () => loadFromSupabaseRow(row),
-                }))}
+                variant="airdrop"
+                rows={supabaseRows.map((row) => {
+                  const stats = airdropStatsByAddress[row.airdropAddress.toLowerCase()];
+                  return {
+                    id: `${row.airdropAddress}-${row.payload.encryptedInput.handle}`,
+                    campaignId: row.airdropAddress,
+                    tokenSymbol: row.tokenSymbol,
+                    claimedCount: stats?.claimedCount,
+                    recipientCount: stats?.recipientCount,
+                    onSelect: () => loadFromSupabaseRow(row),
+                  };
+                })}
               />
-            </WizardSection>
+            </ClaimEligibilitySection>
           ) : null}
 
           {!active && !isSupabaseConfigured() && waitingForWallet && !manifestError && submittedCampaign ? (
@@ -848,19 +853,7 @@ export function AirdropClaimPanel({
             />
           ) : showAirdropWalletIneligible && address ? (
             <ClaimNotEligibleCard variant="airdrop-empty" walletAddress={address} />
-          ) : (
-            <div className="mt-8 grid gap-4 sm:grid-cols-3">
-              <StepCard
-                step={1}
-                title="Connect wallet"
-                subtitle="Match allocation"
-                active={!isConnected}
-                done={Boolean(address)}
-              />
-              <StepCard step={2} title="Reveal amount" subtitle="Optional decrypt" />
-              <StepCard step={3} title="Claim" subtitle="Receive tokens" />
-            </div>
-          )}
+          ) : null}
 
     </>
   );

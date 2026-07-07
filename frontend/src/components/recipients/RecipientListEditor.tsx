@@ -1,10 +1,15 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useMemo } from 'react';
 import { Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { parseRecipientsCsv, type RecipientRow } from '@/lib/recipients';
+import {
+  parseRecipientsCsv,
+  parseRecipientsPreview,
+  type RecipientRow,
+} from '@/lib/recipients';
 import { parseRecipientsFile, recipientsToCsvText } from '@/lib/recipientImport';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
+import { RecipientPreviewTable } from '@/components/recipients/RecipientPreviewTable';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -19,6 +24,9 @@ type Props = {
   /** Soft cap enforced on load (e.g. policy max for wallet mode). */
   maxRecipients?: number;
   className?: string;
+  previewEyebrow?: string;
+  readyFilterLabel?: string;
+  issuedAddresses?: ReadonlySet<string>;
 };
 
 export function RecipientListEditor({
@@ -32,9 +40,20 @@ export function RecipientListEditor({
   loadedSummary,
   maxRecipients,
   className,
+  previewEyebrow = 'Recipients preview',
+  readyFilterLabel = 'Ready',
+  issuedAddresses,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
+
+  const previewRows = useMemo(
+    () => parseRecipientsPreview(value, decimals, { issuedAddresses }),
+    [value, decimals, issuedAddresses],
+  );
+
+  const readyCount = previewRows.filter((r) => r.status === 'ready').length;
+  const errorCount = previewRows.filter((r) => r.status === 'error').length;
 
   const confirmRows = (rows: RecipientRow[], source: string) => {
     if (maxRecipients != null && rows.length > maxRecipients) {
@@ -49,6 +68,10 @@ export function RecipientListEditor({
   };
 
   const loadFromText = () => {
+    if (errorCount > 0) {
+      toast.error(`Fix ${errorCount} error${errorCount === 1 ? '' : 's'} before loading.`);
+      return;
+    }
     const rows = parseRecipientsCsv(value, decimals);
     if (!rows.length) {
       toast.error('No valid rows — use address,amount (or upload CSV / Excel with those columns).');
@@ -89,6 +112,15 @@ export function RecipientListEditor({
         }
       />
 
+      {previewRows.length > 0 ? (
+        <RecipientPreviewTable
+          rows={previewRows}
+          decimals={decimals}
+          eyebrow={previewEyebrow}
+          readyFilterLabel={readyFilterLabel}
+        />
+      ) : null}
+
       <input
         ref={fileInputRef}
         type="file"
@@ -107,13 +139,21 @@ export function RecipientListEditor({
           <Upload className="mr-1.5 h-3.5 w-3.5" aria-hidden />
           Import CSV / Excel
         </Button>
-        <Button className="mt-0" disabled={!value.trim()} onClick={loadFromText}>
+        <Button
+          className="mt-0"
+          disabled={!value.trim() || readyCount === 0}
+          onClick={loadFromText}
+        >
           {confirmLabel}
         </Button>
       </div>
 
       {loadedCount != null && loadedCount > 0 && loadedSummary ? (
         <p className="mt-3 text-sm text-[var(--color-text-secondary)]">{loadedSummary}</p>
+      ) : previewRows.length > 0 && errorCount > 0 ? (
+        <p className="mt-3 text-sm text-[var(--color-error)]">
+          {errorCount} row{errorCount === 1 ? '' : 's'} need fixing before you can load.
+        </p>
       ) : null}
     </div>
   );

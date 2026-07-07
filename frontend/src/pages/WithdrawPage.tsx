@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { getAddress, isAddress } from 'viem';
 import { useAccount } from 'wagmi';
 import {
   listAdminAirdropCampaigns,
@@ -22,6 +24,8 @@ function sortCampaigns(rows: AdminAirdropCampaign[]): AdminAirdropCampaign[] {
 
 export function WithdrawPage() {
   const { address } = useAccount();
+  const [searchParams] = useSearchParams();
+  const airdropFromUrl = searchParams.get('airdrop');
   const [campaigns, setCampaigns] = useState<AdminAirdropCampaign[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<AdminAirdropCampaign | null>(null);
@@ -38,6 +42,14 @@ export function WithdrawPage() {
       const rows = sortCampaigns(await listAdminAirdropCampaigns(address));
       setCampaigns(rows);
       setSelected((current) => {
+        const fromUrl =
+          airdropFromUrl && isAddress(airdropFromUrl)
+            ? rows.find(
+                (row) =>
+                  row.airdropAddress.toLowerCase() === getAddress(airdropFromUrl).toLowerCase(),
+              )
+            : undefined;
+        if (fromUrl) return fromUrl;
         if (current && rows.some((row) => row.airdropAddress === current.airdropAddress)) {
           return current;
         }
@@ -46,7 +58,7 @@ export function WithdrawPage() {
     } finally {
       setLoading(false);
     }
-  }, [address]);
+  }, [address, airdropFromUrl]);
 
   useEffect(() => {
     void loadCampaigns();

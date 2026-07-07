@@ -29,10 +29,10 @@ import { waitForConfirmedTransaction } from '@/lib/transactionReceipt';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { useDecryptHandle } from '@/hooks/useDecryptHandle';
 import { ZamaGate } from '@/components/wizard/ZamaGate';
-import { WizardSection } from '@/components/wizard/WizardStepGrid';
 import { Button } from '@/components/ui/Button';
-import { StepCard } from '@/components/ui/StepCard';
 import { TokenAvatar } from '@/components/tokens/TokenAvatar';
+import { ClaimActionPanel } from '@/components/claim/ClaimActionPanel';
+import { ClaimFlowLayout, ClaimFlowTokenHeader } from '@/components/claim/ClaimFlowLayout';
 import { VestingAllocationSummary } from '@/components/claim/VestingAllocationSummary';
 
 const CONFIDENTIAL_AMOUNT_MASK = '••••••';
@@ -217,158 +217,155 @@ export function VestingClaimFlow({
   return (
     <>
       {onDismiss ? (
-        <Button className="mt-2" variant="secondary" size="sm" onClick={onDismiss}>
-          Choose a different schedule
-        </Button>
-      ) : null}
-
-      {displayToken ? (
-        <div className="confidrop-panel mt-6 flex items-center gap-3 px-4 py-3">
-          <TokenAvatar
-            label={displayToken}
-            shielded
-            iconSlug={iconSlugFromSymbol(displayToken)}
-            size="md"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-lg font-semibold">{displayToken}</p>
-              {phase ? <PhaseBadge phase={phase} /> : null}
-            </div>
-            <p className="text-xs text-[var(--color-text-tertiary)]">Confidential vesting</p>
-          </div>
-        </div>
-      ) : phase ? (
-        <div className="mt-6">
-          <PhaseBadge phase={phase} />
+        <div className="claim-flow-shell__toolbar">
+          <Button variant="secondary" size="sm" onClick={onDismiss}>
+            Choose a different schedule
+          </Button>
         </div>
       ) : null}
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <StepCard step={1} title="Schedule found" subtitle="Wallet matched" done={walletMatches} />
-        <StepCard
-          step={2}
-          title="Reveal"
-          subtitle="Claimable amount"
-          done={revealedClaimable != null && revealedClaimable > 0n}
-          active={walletMatches && (revealedClaimable == null || revealedClaimable === 0n) && !claimDone}
-        />
-        <StepCard
-          step={3}
-          title="Claim"
-          subtitle="Receive tokens"
-          done={claimDone}
-          active={walletMatches && canClaim}
+      <div className="claim-flow-shell">
+        <ClaimFlowLayout
+          header={
+            displayToken ? (
+              <ClaimFlowTokenHeader
+                symbol={displayToken}
+                subtitle="Confidential vesting"
+                badge={phase ? <PhaseBadge phase={phase} /> : undefined}
+              />
+            ) : phase ? (
+              <div className="claim-flow-workspace__header">
+                <PhaseBadge phase={phase} />
+              </div>
+            ) : undefined
+          }
+          steps={[
+            {
+              step: 1,
+              title: 'Schedule found',
+              subtitle: 'Wallet matched',
+              done: walletMatches,
+            },
+            {
+              step: 2,
+              title: 'Reveal',
+              subtitle: 'Claimable amount',
+              done: revealedClaimable != null && revealedClaimable > 0n,
+              active:
+                walletMatches &&
+                (revealedClaimable == null || revealedClaimable === 0n) &&
+                !claimDone,
+            },
+            {
+              step: 3,
+              title: 'Claim',
+              subtitle: 'Receive tokens',
+              done: claimDone,
+              active: walletMatches && canClaim,
+            },
+          ]}
+          summaryTitle="Your vesting"
+          summary={
+            <VestingAllocationSummary
+              managerAddress={row.managerAddress}
+              vestingId={row.vestingId}
+              recipient={row.recipient}
+              scheduleLabel={scheduleLabel}
+              initialUnlockLabel={initialUnlockLabel}
+              cliffLabel={cliffLabel}
+              durationLabel={durationLabel}
+              releaseCadenceLabel={releaseCadenceLabel}
+              walletMatches={walletMatches}
+              address={address}
+            />
+          }
+          action={
+            walletMatches ? (
+              <ClaimActionPanel
+                lead="Decrypt your claimable amount, then withdraw unlocked tokens to this wallet."
+                revealedAmount={
+                  revealedClaimable != null
+                    ? formatBalanceDisplay(revealedClaimable, CONFIDENTIAL_DECIMALS)
+                    : undefined
+                }
+                revealedToken={
+                  displayToken ? (
+                    <span className="inline-flex items-center gap-2">
+                      <TokenAvatar
+                        label={displayToken}
+                        shielded
+                        iconSlug={iconSlugFromSymbol(displayToken)}
+                        size="md"
+                      />
+                      <span>{displayToken}</span>
+                    </span>
+                  ) : undefined
+                }
+                revealedCaption={revealedClaimable != null ? 'Claimable now' : undefined}
+                maskedHint={CONFIDENTIAL_AMOUNT_MASK}
+                footer={
+                  <>
+                    {revealedTotal != null ? (
+                      <p className="mb-2 text-sm text-[var(--color-text-secondary)]">
+                        Total allocation:{' '}
+                        <span className="font-semibold tabular-nums text-[var(--color-text-primary)]">
+                          {formatBalanceDisplay(revealedTotal, CONFIDENTIAL_DECIMALS)}
+                          {displayToken ? ` ${displayToken}` : ' tokens'}
+                        </span>
+                      </p>
+                    ) : null}
+                    {revealedClaimable == null ? (
+                      <p>Reveal claimable amount first — claim unlocks once it is greater than zero.</p>
+                    ) : null}
+                    {phase === 'pending' && revealedClaimable == null ? (
+                      <p className="mt-1">
+                        Vesting has not started yet — claimable amount may be zero until the schedule
+                        begins.
+                      </p>
+                    ) : null}
+                    {revealedClaimable != null && revealedClaimable === 0n ? (
+                      <p className="mt-1">
+                        Nothing claimable right now. Tokens unlock over the schedule — check back after
+                        the next release interval.
+                      </p>
+                    ) : null}
+                  </>
+                }
+              >
+                <ZamaGate>
+                  <Button
+                    variant="secondary"
+                    loading={revealingTarget === 'claimable'}
+                    disabled={revealingTarget != null}
+                    onClick={onRevealClaimable}
+                  >
+                    Reveal claimable amount
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    loading={revealingTarget === 'total'}
+                    disabled={revealingTarget != null}
+                    onClick={onRevealTotal}
+                  >
+                    Reveal total allocation
+                  </Button>
+                  <Button
+                    loading={isClaiming || claim.isPending}
+                    disabled={!canClaim || isClaiming || claim.isPending}
+                    onClick={onClaim}
+                  >
+                    {claimDone
+                      ? 'Claimed ✓'
+                      : isClaiming || claim.isPending
+                        ? 'Confirming…'
+                        : 'Claim vested tokens'}
+                  </Button>
+                </ZamaGate>
+              </ClaimActionPanel>
+            ) : undefined
+          }
         />
       </div>
-
-      <WizardSection title="Your vesting">
-        <VestingAllocationSummary
-          managerAddress={row.managerAddress}
-          vestingId={row.vestingId}
-          recipient={row.recipient}
-          scheduleLabel={scheduleLabel}
-          initialUnlockLabel={initialUnlockLabel}
-          cliffLabel={cliffLabel}
-          durationLabel={durationLabel}
-          releaseCadenceLabel={releaseCadenceLabel}
-          walletMatches={walletMatches}
-          address={address}
-        />
-      </WizardSection>
-
-      {walletMatches ? (
-        <section className="hero-gradient mt-6 p-6 sm:p-10">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-secondary)]">
-            Reveal & claim
-          </p>
-          <p className="mt-2 max-w-lg text-sm leading-relaxed text-[var(--color-text-secondary)]">
-            Decrypt your claimable amount, then withdraw unlocked tokens to this wallet.
-          </p>
-          <ZamaGate>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button
-                variant="secondary"
-                loading={revealingTarget === 'claimable'}
-                disabled={revealingTarget != null}
-                onClick={onRevealClaimable}
-              >
-                Reveal claimable amount
-              </Button>
-              <Button
-                variant="secondary"
-                loading={revealingTarget === 'total'}
-                disabled={revealingTarget != null}
-                onClick={onRevealTotal}
-              >
-                Reveal total allocation
-              </Button>
-              <Button
-                loading={isClaiming || claim.isPending}
-                disabled={!canClaim || isClaiming || claim.isPending}
-                onClick={onClaim}
-              >
-                {claimDone ? 'Claimed ✓' : isClaiming || claim.isPending ? 'Confirming…' : 'Claim vested tokens'}
-              </Button>
-            </div>
-
-            {revealedClaimable != null ? (
-              <div className="mt-8 flex flex-wrap items-end gap-x-4 gap-y-3">
-                <p className="text-4xl font-semibold tabular-nums tracking-tight text-[var(--color-text-primary)] sm:text-5xl">
-                  {formatBalanceDisplay(revealedClaimable, CONFIDENTIAL_DECIMALS)}
-                </p>
-                {displayToken ? (
-                  <div className="inline-flex items-center gap-2 pb-1 text-lg font-semibold sm:text-xl">
-                    <TokenAvatar
-                      label={displayToken}
-                      shielded
-                      iconSlug={iconSlugFromSymbol(displayToken)}
-                      size="md"
-                    />
-                    <span>{displayToken}</span>
-                  </div>
-                ) : (
-                  <span className="pb-1 text-lg text-[var(--color-text-secondary)]">tokens</span>
-                )}
-                <p className="w-full text-xs font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
-                  Claimable now
-                </p>
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-[var(--color-text-secondary)]">
-                Amounts stay encrypted ({CONFIDENTIAL_AMOUNT_MASK}) until you reveal.
-              </p>
-            )}
-
-            {revealedTotal != null ? (
-              <p className="mt-4 text-sm text-[var(--color-text-secondary)]">
-                Total allocation:{' '}
-                <span className="font-semibold tabular-nums text-[var(--color-text-primary)]">
-                  {formatBalanceDisplay(revealedTotal, CONFIDENTIAL_DECIMALS)}
-                  {displayToken ? ` ${displayToken}` : ' tokens'}
-                </span>
-              </p>
-            ) : null}
-
-            {revealedClaimable == null ? (
-              <p className="mt-3 text-xs text-[var(--color-text-secondary)]">
-                Reveal claimable amount first — claim unlocks once it is greater than zero.
-              </p>
-            ) : null}
-            {phase === 'pending' && revealedClaimable == null ? (
-              <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                Vesting has not started yet — claimable amount may be zero until the schedule begins.
-              </p>
-            ) : null}
-            {revealedClaimable != null && revealedClaimable === 0n ? (
-              <p className="mt-3 text-xs text-[var(--color-text-secondary)]">
-                Nothing claimable right now. Tokens unlock over the schedule — check back after the
-                next release interval.
-              </p>
-            ) : null}
-          </ZamaGate>
-        </section>
-      ) : null}
     </>
   );
 }

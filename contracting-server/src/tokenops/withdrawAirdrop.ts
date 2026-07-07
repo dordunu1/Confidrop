@@ -91,3 +91,18 @@ export async function extendAirdropClaimWindow(params: {
   const hash = await client.extendClaimWindow(newEndTime);
   return { hash, newEndTime };
 }
+
+export async function setAirdropClaimsPaused(params: {
+  publicClient: PublicClient;
+  walletClient: WalletClient;
+  airdropAddress: Address;
+  paused: boolean;
+}): Promise<Hex> {
+  const client = createConfidentialAirdropClient({
+    publicClient: params.publicClient,
+    walletClient: params.walletClient,
+    address: params.airdropAddress,
+  });
+
+  return client.setPaused(params.paused);
+}

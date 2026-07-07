@@ -10,6 +10,7 @@ import { recordCampaignClaimWindowExtend } from '../supabase/campaignClaimWindow
 import {
   extendAirdropClaimWindow,
   readAirdropRecoveryStatus,
+  setAirdropClaimsPaused,
   withdrawAirdropToRecipient,
 } from '../tokenops/withdrawAirdrop.js';
 import { checkIssueApiAuth } from './auth.js';
@@ -22,6 +23,11 @@ type WithdrawRequestBody = {
 type ExtendRequestBody = {
   airdropAddress?: string;
   extendDays?: number;
+};
+
+type PauseRequestBody = {
+  airdropAddress?: string;
+  paused?: boolean;
 };
 
 export function withdrawRoutes(env: ServerEnv) {
@@ -161,6 +167,49 @@ export function withdrawRoutes(env: ServerEnv) {
       });
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Extend claim window failed';
+      return c.json({ error: message }, 400);
+    }
+  });
+
+  app.post('/pause', async (c) => {
+    const authError = checkIssueApiAuth(c, env);
+    if (authError) return authError;
+
+    let body: PauseRequestBody;
+    try {
+      body = await c.req.json<PauseRequestBody>();
+    } catch {
+      return c.json({ error: 'Invalid JSON body' }, 400);
+    }
+
+    const airdropRaw = body.airdropAddress;
+    if (!airdropRaw || !isAddress(airdropRaw)) {
+      return c.json({ error: 'Invalid airdropAddress' }, 400);
+    }
+    if (typeof body.paused !== 'boolean') {
+      return c.json({ error: 'paused must be a boolean' }, 400);
+    }
+
+    const airdropAddress = getAddress(airdropRaw) as Address;
+
+    try {
+      const hash = await setAirdropClaimsPaused({
+        publicClient: clients.publicClient,
+        walletClient: clients.walletClient,
+        airdropAddress,
+        paused: body.paused,
+      });
+
+      await clients.publicClient.waitForTransactionReceipt({ hash });
+
+      return c.json({
+        txHash: hash,
+        airdropAddress,
+        paused: body.paused,
+        adminAddress: clients.adminAddress,
+      });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Pause claims failed';
       return c.json({ error: message }, 400);
     }
   });

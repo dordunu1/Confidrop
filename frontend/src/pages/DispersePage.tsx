@@ -174,6 +174,8 @@ export function DispersePage() {
     [recipients],
   );
   const canDisperse = canFundWithBalance(balanceGate, totalPayout);
+  const stepsNeedingBalanceReveal =
+    step === 'recipients' || step === 'preflight' || step === 'disperse';
   const withinPolicyBatch = isWithinPolicyBatchCap(disperseMode, recipients.length);
   const batchCapMessage = policyBatchCapExceededMessage(disperseMode, recipients.length);
   const modeApprovalsDone =
@@ -460,7 +462,12 @@ export function DispersePage() {
 
       <TokenPairToolbar
         description="Pick the ERC-7984 token to disperse. Decrypt your balance before confirming — payout must fit within what you hold."
-        balanceHint="Required before Disperse — compares your decrypted balance to the total payout."
+        balanceHint={
+          stepsNeedingBalanceReveal && !balanceGate.revealed
+            ? 'Opening your wallet to decrypt balance…'
+            : 'Required before Disperse — compares your decrypted balance to the total payout.'
+        }
+        autoReveal={stepsNeedingBalanceReveal}
         onBalanceGateChange={setBalanceGate}
       />
 
@@ -693,6 +700,8 @@ export function DispersePage() {
                 maxRecipients={modeMeta.batchCap}
                 onConfirm={onRecipientsLoaded}
                 confirmLabel="Load & run preflight"
+                previewEyebrow="Recipients preview"
+                readyFilterLabel="To send"
                 loadedCount={recipients.length}
                 loadedSummary={
                   recipients.length > 0

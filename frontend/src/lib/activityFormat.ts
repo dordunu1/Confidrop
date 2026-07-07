@@ -5,6 +5,10 @@ export function sepoliaTxUrl(hash: string): string {
   return `${SEPOLIA_BLOCKSCOUT_URL}/tx/${hash}`;
 }
 
+export function sepoliaAddressUrl(address: string): string {
+  return `${SEPOLIA_BLOCKSCOUT_URL}/address/${address}`;
+}
+
 export function formatActivityDate(iso: string): string {
   try {
     return new Date(iso).toLocaleString(undefined, {

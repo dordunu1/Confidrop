@@ -172,6 +172,7 @@ export function VestingPage() {
   const batchTotal = totalRecipientAmount(batchRows);
   const requiredAmount = scheduleMode === 'batch' ? batchTotal : parsedAmount;
   const canFundSchedule = canFundWithBalance(balanceGate, requiredAmount ?? 0n);
+  const stepsNeedingBalanceReveal = step === 'schedule';
 
   const maxBatch = useMemo(() => {
     const n = maxBatchSize != null ? Number(maxBatchSize) : 32;
@@ -487,7 +488,12 @@ export function VestingPage() {
 
       <TokenPairToolbar
         description="Pick the confidential token for this vesting manager. Decrypt your balance before creating a schedule."
-        balanceHint="Required before Create schedule — confirms you hold enough confidential tokens."
+        balanceHint={
+          stepsNeedingBalanceReveal && !balanceGate.revealed
+            ? 'Opening your wallet to decrypt balance…'
+            : 'Required before Create schedule — confirms you hold enough confidential tokens.'
+        }
+        autoReveal={stepsNeedingBalanceReveal}
         onBalanceGateChange={setBalanceGate}
       />
 
